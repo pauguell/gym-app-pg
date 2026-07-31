@@ -1,0 +1,183 @@
+import { useMemo, useState } from "react";
+import { ChevronLeft, ChevronRight, Moon, Dumbbell } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { describeSet, formatDate, setVolume, toISODate, type SetWithExercise } from "@/lib/gym";
+
+const WEEKDAYS = ["Dl", "Dt", "Dc", "Dj", "Dv", "Ds", "Dg"];
+const MONTHS = [
+  "Gener",
+  "Febrer",
+  "Març",
+  "Abril",
+  "Maig",
+  "Juny",
+  "Juliol",
+  "Agost",
+  "Setembre",
+  "Octubre",
+  "Novembre",
+  "Desembre",
+];
+
+export function CalendarView({ sets }: { sets: SetWithExercise[] }) {
+  const today = new Date();
+  const [cursor, setCursor] = useState(new Date(today.getFullYear(), today.getMonth(), 1));
+  const [selected, setSelected] = useState<string>(toISODate(today));
+
+  const byDate = useMemo(() => {
+    const map = new Map<string, SetWithExercise[]>();
+    for (const s of sets) {
+      const list = map.get(s.performed_on) ?? [];
+      list.push(s);
+      map.set(s.performed_on, list);
+    }
+    return map;
+  }, [sets]);
+
+  const year = cursor.getFullYear();
+  const month = cursor.getMonth();
+  const firstDay = new Date(year, month, 1);
+  const offset = (firstDay.getDay() + 6) % 7; // dilluns primer
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const cells: Array<string | null> = [
+    ...Array.from({ length: offset }, () => null),
+    ...Array.from({ length: daysInMonth }, (_, i) => toISODate(new Date(year, month, i + 1))),
+  ];
+
+  const dayySets = byDate.get(selected) ?? [];
+  const grouped = useMemo(() => {
+    const map = new Map<string, SetWithExercise[]>();
+    for (const s of dayySets) {
+      const key = s.exercise?.name ?? "—";
+      map.set(key, [...(map.get(key) ?? []), s]);
+    }
+    return [...map.entries()];
+  }, [dayySets]);
+
+  const dayVolume = dayySets.reduce((acc, s) => acc + setVolume(s), 0);
+  const dayMinutes = dayySets.reduce((acc, s) => acc + (s.duration_min ?? 0), 0);
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <Card className="panel">
+        <CardHeader className="flex-row items-center justify-between space-y-0">
+          <CardTitle className="text-2xl">
+            {MONTHS[month]} {year}
+          </CardTitle>
+          <div className="flex gap-1">
+            <Button
+              variant="secondary"
+              size="icon"
+              aria-label="Mes anterior"
+              onClick={() => setCursor(new Date(year, month - 1, 1))}
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </Button>
+            <Button
+              variant="secondary"
+              size="icon"
+              aria-label="Mes següent"
+              onClick={() => setCursor(new Date(year, month + 1, 1))}
+            >
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-7 gap-2 text-center text-xs uppercase text-muted-foreground">
+            {WEEKDAYS.map((d) => (
+              <span key={d}>{d}</span>
+            ))}
+          </div>
+          <div className="mt-2 grid grid-cols-7 gap-2">
+            {cells.map((iso, i) => {
+              if (!iso) return <span key={`e${i}`} />;
+              const count = byDate.get(iso)?.length ?? 0;
+              const isSelected = iso === selected;
+              const isToday = iso === toISODate(today);
+              return (
+                <button
+                  key={iso}
+                  onClick={() => setSelected(iso)}
+                  className={`relative flex aspect-square flex-col items-center justify-center rounded-lg border text-sm transition-colors ${
+                    isSelected
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : count > 0
+                        ? "border-primary/40 bg-primary/10 text-foreground hover:bg-primary/20"
+                        : "border-border bg-background/40 text-muted-foreground hover:bg-secondary"
+                  } ${isToday && !isSelected ? "ring-1 ring-primary/60" : ""}`}
+                >
+                  <span className="font-semibold">{Number(iso.slice(-2))}</span>
+                  {count > 0 && (
+                    <span
+                      className={`mt-1 h-1.5 w-1.5 rounded-full ${
+                        isSelected ? "bg-primary-foreground" : "bg-primary"
+                      }`}
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+          <div className="mt-4 flex items-center gap-4 text-xs text-muted-foreground">
+            <span className="flex items-center gap-2">
+              <span className="h-2 w-2 rounded-full bg-primary" /> Dia amb entrenament
+            </span>
+            <span className="flex items-center gap-2">
+              <span className="h-2 w-2 rounded-full border border-border" /> Descans
+            </span>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card className="panel">
+        <CardHeader>
+          <CardTitle className="text-2xl">{formatDate(selected)}</CardTitle>
+          {dayySets.length > 0 ? (
+            <div className="flex flex-wrap gap-2">
+              <Badge variant="secondary">{dayySets.length} sèries</Badge>
+              {dayVolume > 0 && <Badge variant="secondary">{dayVolume.toFixed(0)} kg volum</Badge>}
+              {dayMinutes > 0 && <Badge variant="secondary">{dayMinutes} min</Badge>}
+            </div>
+          ) : null}
+        </CardHeader>
+        <CardContent>
+          {dayySets.length === 0 ? (
+            <div className="flex flex-col items-center gap-3 py-12 text-center text-muted-foreground">
+              <Moon className="h-10 w-10" />
+              <p className="text-sm">Dia de descans (cap entrenament registrat).</p>
+            </div>
+          ) : (
+            <ul className="space-y-4">
+              {grouped.map(([name, list]) => (
+                <li key={name} className="rounded-xl border border-border bg-background/40 p-4">
+                  <div className="mb-3 flex items-center justify-between gap-2">
+                    <p className="flex items-center gap-2 font-semibold">
+                      <Dumbbell className="h-4 w-4 text-primary" />
+                      {name}
+                    </p>
+                    <Badge variant="outline">{list[0]?.exercise?.category}</Badge>
+                  </div>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {list.map((s) => (
+                      <div
+                        key={s.id}
+                        className="flex items-center justify-between rounded-lg bg-secondary/60 px-3 py-2 text-sm"
+                      >
+                        <span className="text-muted-foreground">Sèrie {s.set_number}</span>
+                        <span className="font-medium">{describeSet(s)}</span>
+                      </div>
+                    ))}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
