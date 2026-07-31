@@ -53,7 +53,14 @@ export async function fetchSets(): Promise<SetWithExercise[]> {
   return (data ?? []) as unknown as SetWithExercise[];
 }
 
+async function requireUserId(): Promise<string> {
+  const { data } = await supabase.auth.getUser();
+  if (!data.user) throw new Error("Has d'iniciar sessió per modificar dades.");
+  return data.user.id;
+}
+
 export async function ensureExercise(name: string, category: string): Promise<string> {
+  const userId = await requireUserId();
   const clean = name.trim();
   const { data: existing } = await supabase
     .from("exercises")
@@ -63,7 +70,7 @@ export async function ensureExercise(name: string, category: string): Promise<st
   if (existing) return (existing as { id: string }).id;
   const { data, error } = await supabase
     .from("exercises")
-    .insert({ name: clean, category })
+    .insert({ name: clean, category, user_id: userId })
     .select("id")
     .single();
   if (error) throw error;
@@ -81,7 +88,9 @@ export type NewSetInput = {
 };
 
 export async function addSets(input: NewSetInput) {
+  const userId = await requireUserId();
   const rows = input.sets.map((s, i) => ({
+    user_id: userId,
     exercise_id: input.exerciseId,
     performed_on: input.performedOn,
     set_number: i + 1,
@@ -94,6 +103,7 @@ export async function addSets(input: NewSetInput) {
 }
 
 export async function deleteSet(id: string) {
+  await requireUserId();
   const { error } = await supabase.from("workout_sets").delete().eq("id", id);
   if (error) throw error;
 }

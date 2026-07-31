@@ -20,18 +20,21 @@ export type Database = {
           created_at: string
           id: string
           name: string
+          user_id: string | null
         }
         Insert: {
           category: string
           created_at?: string
           id?: string
           name: string
+          user_id?: string | null
         }
         Update: {
           category?: string
           created_at?: string
           id?: string
           name?: string
+          user_id?: string | null
         }
         Relationships: []
       }
@@ -45,6 +48,7 @@ export type Database = {
           performed_on: string
           reps: number | null
           set_number: number
+          user_id: string | null
           weight_kg: number | null
         }
         Insert: {
@@ -56,6 +60,7 @@ export type Database = {
           performed_on?: string
           reps?: number | null
           set_number?: number
+          user_id?: string | null
           weight_kg?: number | null
         }
         Update: {
@@ -67,6 +72,7 @@ export type Database = {
           performed_on?: string
           reps?: number | null
           set_number?: number
+          user_id?: string | null
           weight_kg?: number | null
         }
         Relationships: [
