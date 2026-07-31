@@ -137,18 +137,13 @@ function GymHub() {
           sola pantalla, clar i visual.
         </p>
         </div>
-        {user ? (
-          <div className="flex items-center gap-3">
-            <span className="hidden text-sm text-muted-foreground sm:inline">{user.email}</span>
-            <Button variant="outline" onClick={() => supabase.auth.signOut()}>
-              Tancar sessió
-            </Button>
-          </div>
-        ) : (
-          <Button asChild>
-            <Link to="/auth">Iniciar sessió</Link>
+        <div className="flex items-center gap-3">
+          <span className="hidden text-sm text-muted-foreground sm:inline">{user.email}</span>
+          <Button variant="outline" onClick={() => supabase.auth.signOut()}>
+            Tancar sessió
           </Button>
-        )}
+        </div>
+
       </header>
 
       <section className="mb-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
