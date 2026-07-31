@@ -42,16 +42,20 @@ export async function fetchExercises(): Promise<Exercise[]> {
 }
 
 export async function fetchSets(): Promise<SetWithExercise[]> {
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) return [];
   const { data, error } = await supabase
     .from("workout_sets")
     .select(
       "id, exercise_id, performed_on, set_number, weight_kg, reps, duration_min, notes, created_at, exercise:exercises(id, name, category)",
     )
+    .eq("user_id", auth.user.id)
     .order("performed_on", { ascending: false })
     .order("set_number", { ascending: true });
   if (error) throw error;
   return (data ?? []) as unknown as SetWithExercise[];
 }
+
 
 async function requireUserId(): Promise<string> {
   const { data } = await supabase.auth.getUser();

@@ -67,9 +67,17 @@ function StatCard({
 }
 
 function GymHub() {
-  const { user } = useAuth();
-  const exercisesQuery = useQuery({ queryKey: ["exercises"], queryFn: fetchExercises });
-  const setsQuery = useQuery({ queryKey: ["sets"], queryFn: fetchSets });
+  const { user, loading: authLoading } = useAuth();
+  const exercisesQuery = useQuery({
+    queryKey: ["exercises"],
+    queryFn: fetchExercises,
+    enabled: !!user,
+  });
+  const setsQuery = useQuery({
+    queryKey: ["sets", user?.id],
+    queryFn: fetchSets,
+    enabled: !!user,
+  });
 
   const exercises = exercisesQuery.data ?? [];
   const sets = useMemo(() => setsQuery.data ?? [], [setsQuery.data]);
@@ -89,6 +97,33 @@ function GymHub() {
 
   const loading = exercisesQuery.isLoading || setsQuery.isLoading;
 
+  if (authLoading) {
+    return (
+      <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:py-12">
+        <Skeleton className="h-40 w-full rounded-xl" />
+      </main>
+    );
+  }
+
+  if (!user) {
+    return (
+      <main className="mx-auto flex min-h-[80vh] w-full max-w-2xl flex-col justify-center px-4 py-12">
+        <p className="flex items-center gap-2 text-sm uppercase tracking-[0.25em] text-primary">
+          <Dumbbell className="h-4 w-4" /> Gym Hub
+        </p>
+        <h1 className="mt-2 text-5xl leading-none sm:text-6xl">Entra al teu entrenament</h1>
+        <p className="mt-4 text-muted-foreground">
+          Inicia sessió per desbloquejar el calendari, el registre de sèries i l'anàlisi d'1RM i
+          volum. Només veuràs els teus propis registres.
+        </p>
+        <Button asChild className="mt-8 w-fit" size="lg">
+          <Link to="/auth">Iniciar sessió</Link>
+        </Button>
+      </main>
+    );
+  }
+
+
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:py-12">
       <header className="mb-8 flex flex-wrap items-start justify-between gap-4">
@@ -102,18 +137,13 @@ function GymHub() {
           sola pantalla, clar i visual.
         </p>
         </div>
-        {user ? (
-          <div className="flex items-center gap-3">
-            <span className="hidden text-sm text-muted-foreground sm:inline">{user.email}</span>
-            <Button variant="outline" onClick={() => supabase.auth.signOut()}>
-              Tancar sessió
-            </Button>
-          </div>
-        ) : (
-          <Button asChild>
-            <Link to="/auth">Iniciar sessió</Link>
+        <div className="flex items-center gap-3">
+          <span className="hidden text-sm text-muted-foreground sm:inline">{user.email}</span>
+          <Button variant="outline" onClick={() => supabase.auth.signOut()}>
+            Tancar sessió
           </Button>
-        )}
+        </div>
+
       </header>
 
       <section className="mb-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -153,26 +183,12 @@ function GymHub() {
               <CalendarView sets={sets} />
             </TabsContent>
             <TabsContent value="registrar">
-              {user ? (
-                <div className="grid gap-6 lg:grid-cols-2">
-                  <LogForm exercises={exercises} sets={sets} />
-                  <DeleteList sets={sets} />
-                </div>
-              ) : (
-                <Card className="panel">
-                  <CardContent className="flex flex-col items-center gap-4 p-10 text-center">
-                    <p className="text-lg">Inicia sessió per registrar i gestionar entrenaments</p>
-                    <p className="max-w-md text-sm text-muted-foreground">
-                      Les dades que veus ara són d'exemple. Amb el teu compte, els teus registres
-                      seran privats i només tu els podràs editar o esborrar.
-                    </p>
-                    <Button asChild>
-                      <Link to="/auth">Iniciar sessió</Link>
-                    </Button>
-                  </CardContent>
-                </Card>
-              )}
+              <div className="grid gap-6 lg:grid-cols-2">
+                <LogForm exercises={exercises} sets={sets} />
+                <DeleteList sets={sets} />
+              </div>
             </TabsContent>
+
             <TabsContent value="analisi">
               <Analysis sets={sets} exercises={exercises} />
             </TabsContent>
