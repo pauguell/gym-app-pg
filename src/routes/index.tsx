@@ -67,9 +67,17 @@ function StatCard({
 }
 
 function GymHub() {
-  const { user } = useAuth();
-  const exercisesQuery = useQuery({ queryKey: ["exercises"], queryFn: fetchExercises });
-  const setsQuery = useQuery({ queryKey: ["sets"], queryFn: fetchSets });
+  const { user, loading: authLoading } = useAuth();
+  const exercisesQuery = useQuery({
+    queryKey: ["exercises"],
+    queryFn: fetchExercises,
+    enabled: !!user,
+  });
+  const setsQuery = useQuery({
+    queryKey: ["sets", user?.id],
+    queryFn: fetchSets,
+    enabled: !!user,
+  });
 
   const exercises = exercisesQuery.data ?? [];
   const sets = useMemo(() => setsQuery.data ?? [], [setsQuery.data]);
@@ -88,6 +96,33 @@ function GymHub() {
   }, [sets, exercises]);
 
   const loading = exercisesQuery.isLoading || setsQuery.isLoading;
+
+  if (authLoading) {
+    return (
+      <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:py-12">
+        <Skeleton className="h-40 w-full rounded-xl" />
+      </main>
+    );
+  }
+
+  if (!user) {
+    return (
+      <main className="mx-auto flex min-h-[80vh] w-full max-w-2xl flex-col justify-center px-4 py-12">
+        <p className="flex items-center gap-2 text-sm uppercase tracking-[0.25em] text-primary">
+          <Dumbbell className="h-4 w-4" /> Gym Hub
+        </p>
+        <h1 className="mt-2 text-5xl leading-none sm:text-6xl">Entra al teu entrenament</h1>
+        <p className="mt-4 text-muted-foreground">
+          Inicia sessió per desbloquejar el calendari, el registre de sèries i l'anàlisi d'1RM i
+          volum. Només veuràs els teus propis registres.
+        </p>
+        <Button asChild className="mt-8 w-fit" size="lg">
+          <Link to="/auth">Iniciar sessió</Link>
+        </Button>
+      </main>
+    );
+  }
+
 
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:py-12">
