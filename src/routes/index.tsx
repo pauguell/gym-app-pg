@@ -188,26 +188,12 @@ function GymHub() {
               <CalendarView sets={sets} />
             </TabsContent>
             <TabsContent value="registrar">
-              {user ? (
-                <div className="grid gap-6 lg:grid-cols-2">
-                  <LogForm exercises={exercises} sets={sets} />
-                  <DeleteList sets={sets} />
-                </div>
-              ) : (
-                <Card className="panel">
-                  <CardContent className="flex flex-col items-center gap-4 p-10 text-center">
-                    <p className="text-lg">Inicia sessió per registrar i gestionar entrenaments</p>
-                    <p className="max-w-md text-sm text-muted-foreground">
-                      Les dades que veus ara són d'exemple. Amb el teu compte, els teus registres
-                      seran privats i només tu els podràs editar o esborrar.
-                    </p>
-                    <Button asChild>
-                      <Link to="/auth">Iniciar sessió</Link>
-                    </Button>
-                  </CardContent>
-                </Card>
-              )}
+              <div className="grid gap-6 lg:grid-cols-2">
+                <LogForm exercises={exercises} sets={sets} />
+                <DeleteList sets={sets} />
+              </div>
             </TabsContent>
+
             <TabsContent value="analisi">
               <Analysis sets={sets} exercises={exercises} />
             </TabsContent>
