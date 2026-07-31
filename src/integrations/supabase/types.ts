@@ -14,7 +14,71 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      exercises: {
+        Row: {
+          category: string
+          created_at: string
+          id: string
+          name: string
+        }
+        Insert: {
+          category: string
+          created_at?: string
+          id?: string
+          name: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          id?: string
+          name?: string
+        }
+        Relationships: []
+      }
+      workout_sets: {
+        Row: {
+          created_at: string
+          duration_min: number | null
+          exercise_id: string
+          id: string
+          notes: string | null
+          performed_on: string
+          reps: number | null
+          set_number: number
+          weight_kg: number | null
+        }
+        Insert: {
+          created_at?: string
+          duration_min?: number | null
+          exercise_id: string
+          id?: string
+          notes?: string | null
+          performed_on?: string
+          reps?: number | null
+          set_number?: number
+          weight_kg?: number | null
+        }
+        Update: {
+          created_at?: string
+          duration_min?: number | null
+          exercise_id?: string
+          id?: string
+          notes?: string | null
+          performed_on?: string
+          reps?: number | null
+          set_number?: number
+          weight_kg?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workout_sets_exercise_id_fkey"
+            columns: ["exercise_id"]
+            isOneToOne: false
+            referencedRelation: "exercises"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
