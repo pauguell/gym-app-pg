@@ -1,17 +1,16 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
-import { Activity, CalendarDays, Dumbbell, Flame, Timer, BarChart3 } from "lucide-react";
+import { CalendarDays, Dumbbell, BarChart3 } from "lucide-react";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CalendarView } from "@/components/gym/CalendarView";
 import { Analysis } from "@/components/gym/Analysis";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
-import { fetchExercises, fetchSets, setVolume } from "@/lib/gym";
+import { fetchExercises, fetchSets } from "@/lib/gym";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -35,34 +34,6 @@ export const Route = createFileRoute("/")({
   component: GymHub,
 });
 
-function StatCard({
-  icon: Icon,
-  label,
-  value,
-  suffix,
-}: {
-  icon: typeof Flame;
-  label: string;
-  value: string | number;
-  suffix?: string;
-}) {
-  return (
-    <Card className="panel">
-      <CardContent className="flex items-center gap-4 p-4">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
-          <Icon className="h-5 w-5" />
-        </span>
-        <div className="min-w-0">
-          <p className="text-xs uppercase tracking-wide text-muted-foreground">{label}</p>
-          <p className="font-display text-2xl leading-tight">
-            {value}
-            {suffix ? <span className="ml-1 text-base text-muted-foreground">{suffix}</span> : null}
-          </p>
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
 
 function GymHub() {
   const { user, loading: authLoading } = useAuth();
@@ -80,18 +51,6 @@ function GymHub() {
   const exercises = exercisesQuery.data ?? [];
   const sets = useMemo(() => setsQuery.data ?? [], [setsQuery.data]);
 
-  const stats = useMemo(() => {
-    const days = new Set(sets.map((s) => s.performed_on));
-    const volume = sets.reduce((acc, s) => acc + setVolume(s), 0);
-    const minutes = sets.reduce((acc, s) => acc + (s.duration_min ?? 0), 0);
-    return {
-      series: sets.length,
-      days: days.size,
-      volume: Math.round(volume),
-      minutes: Math.round(minutes),
-      exercises: exercises.length,
-    };
-  }, [sets, exercises]);
 
   const loading = exercisesQuery.isLoading || setsQuery.isLoading;
 
@@ -144,20 +103,8 @@ function GymHub() {
 
       </header>
 
-      <section className="mb-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {loading ? (
-          Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-20 rounded-xl" />)
-        ) : (
-          <>
-            <StatCard icon={Activity} label="Sèries totals" value={stats.series} />
-            <StatCard icon={Flame} label="Volum acumulat" value={stats.volume} suffix="kg" />
-            <StatCard icon={CalendarDays} label="Dies entrenats" value={stats.days} />
-            <StatCard icon={Timer} label="Temps registrat" value={stats.minutes} suffix="min" />
-          </>
-        )}
-      </section>
-
       <Tabs defaultValue="calendari" className="space-y-6">
+
         <TabsList className="grid w-full grid-cols-2">
           <TabsTrigger value="calendari">
             <CalendarDays className="mr-2 h-4 w-4" />

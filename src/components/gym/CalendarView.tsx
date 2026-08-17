@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, Moon, Dumbbell, Trash2, PlusCircle, X, Copy, Save } from "lucide-react";
+import { ChevronLeft, ChevronRight, Moon, Dumbbell, Trash2, PlusCircle, X, Copy, Save, Activity, CalendarDays } from "lucide-react";
 import { toast } from "sonner";
+
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -248,6 +249,15 @@ export function CalendarView({
 
   const year = cursor.getFullYear();
   const month = cursor.getMonth();
+  const monthPrefix = `${year}-${String(month + 1).padStart(2, "0")}`;
+  const monthSets = useMemo(
+    () => sets.filter((s) => s.performed_on.startsWith(monthPrefix)),
+    [sets, monthPrefix]
+  );
+  const monthDays = useMemo(() => new Set(monthSets.map((s) => s.performed_on)).size, [monthSets]);
+  const monthExercises = useMemo(() => new Set(monthSets.map((s) => s.exercise_id)).size, [monthSets]);
+  const monthSeries = monthSets.length;
+
   const firstDay = new Date(year, month, 1);
   const offset = (firstDay.getDay() + 6) % 7; // dilluns primer
   const daysInMonth = new Date(year, month + 1, 0).getDate();
@@ -296,11 +306,30 @@ export function CalendarView({
           </div>
         </CardHeader>
         <CardContent>
+          <div className="mb-4 grid grid-cols-3 gap-2">
+            <div className="flex flex-col items-center justify-center rounded-lg border border-border bg-background/40 p-2 text-center">
+              <CalendarDays className="mb-1 h-4 w-4 text-primary" />
+              <p className="font-display text-xl leading-none">{monthDays}</p>
+              <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Dies entrenats</p>
+            </div>
+            <div className="flex flex-col items-center justify-center rounded-lg border border-border bg-background/40 p-2 text-center">
+              <Dumbbell className="mb-1 h-4 w-4 text-primary" />
+              <p className="font-display text-xl leading-none">{monthExercises}</p>
+              <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Exercicis totals</p>
+            </div>
+            <div className="flex flex-col items-center justify-center rounded-lg border border-border bg-background/40 p-2 text-center">
+              <Activity className="mb-1 h-4 w-4 text-primary" />
+              <p className="font-display text-xl leading-none">{monthSeries}</p>
+              <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Sèries totals</p>
+            </div>
+          </div>
+
           <div className="grid grid-cols-7 gap-2 text-center text-xs uppercase text-muted-foreground">
             {WEEKDAYS.map((d) => (
               <span key={d}>{d}</span>
             ))}
           </div>
+
           <div className="mt-2 grid grid-cols-7 gap-2">
             {cells.map((iso, i) => {
               if (!iso) return <span key={`e${i}`} />;
