@@ -33,10 +33,28 @@ const MONTHS = [
   "Desembre",
 ];
 
-export function CalendarView({ sets }: { sets: SetWithExercise[] }) {
+export function CalendarView({
+  sets,
+  exercises,
+}: {
+  sets: SetWithExercise[];
+  exercises: Exercise[];
+}) {
   const today = new Date();
+  const queryClient = useQueryClient();
   const [cursor, setCursor] = useState(new Date(today.getFullYear(), today.getMonth(), 1));
   const [selected, setSelected] = useState<string>(toISODate(today));
+  const [showForm, setShowForm] = useState(false);
+
+  const removeMutation = useMutation({
+    mutationFn: deleteSet,
+    onSuccess: () => {
+      toast.success("Registre eliminat");
+      queryClient.invalidateQueries();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
 
   const byDate = useMemo(() => {
     const map = new Map<string, SetWithExercise[]>();
