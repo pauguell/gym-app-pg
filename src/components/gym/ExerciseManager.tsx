@@ -45,6 +45,18 @@ import {
   type Exercise,
 } from "@/lib/gym";
 
+const CATEGORY_ICONS: Record<string, LucideIcon> = {
+  Pit: HeartPulse,
+  Esquena: MoveHorizontal,
+  Cames: Footprints,
+  Espatlles: Shapes,
+  "Braços": Hand,
+  Core: CircleDot,
+  Cardio: Activity,
+  "Cames / Espatlles": Dumbbell,
+  Altres: Dumbbell,
+};
+
 type Props = { exercises: Exercise[] };
 
 export function ExerciseManager({ exercises }: Props) {
