@@ -151,9 +151,7 @@ function DayExerciseCard({
               size="icon"
               className="h-7 w-7 shrink-0"
               aria-label={`Eliminar sèrie ${s.set_number} de ${name}`}
-              onClick={() => {
-                // handled by parent mutation to avoid duplicate queryClient hooks
-              }}
+              onClick={() => onDelete(s.id)}
             >
               <Trash2 className="h-4 w-4 text-destructive" />
             </Button>
