@@ -10,7 +10,7 @@ import { Analysis } from "@/components/gym/Analysis";
 import { ExerciseManager } from "@/components/gym/ExerciseManager";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/supabase/app-client";
 import { fetchExercises, fetchSets } from "@/lib/gym";
 
 export const Route = createFileRoute("/")({
