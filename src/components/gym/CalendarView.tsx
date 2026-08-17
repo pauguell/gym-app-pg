@@ -114,28 +114,7 @@ function DayExerciseCard({
           <Dumbbell className="h-4 w-4 text-primary" />
           {name}
         </p>
-        <div className="flex items-center gap-1">
-          <Badge variant="outline">{list[0]?.exercise?.category}</Badge>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-7 w-7"
-            aria-label={`Repetir última sèrie de ${name}`}
-            disabled={repeatMutation.isPending}
-            onClick={() => repeatMutation.mutate()}
-          >
-            <Copy className="h-4 w-4 text-primary" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-7 w-7"
-            aria-label={`Afegir sèrie a ${name}`}
-            onClick={openForm}
-          >
-            <PlusCircle className="h-4 w-4 text-primary" />
-          </Button>
-        </div>
+        <Badge variant="outline">{list[0]?.exercise?.category}</Badge>
       </div>
 
       <div className="grid gap-2 sm:grid-cols-2">
@@ -157,6 +136,30 @@ function DayExerciseCard({
             </Button>
           </div>
         ))}
+      </div>
+
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <Button
+          variant="default"
+          size="sm"
+          className="w-full"
+          aria-label={`Afegir sèrie a ${name}`}
+          onClick={openForm}
+        >
+          <PlusCircle className="mr-2 h-4 w-4" />
+          + Sèrie
+        </Button>
+        <Button
+          variant="secondary"
+          size="sm"
+          className="w-full"
+          aria-label={`Repetir última sèrie de ${name}`}
+          disabled={repeatMutation.isPending}
+          onClick={() => repeatMutation.mutate()}
+        >
+          <Copy className="mr-2 h-4 w-4" />
+          Repetir
+        </Button>
       </div>
 
       {showForm && (
