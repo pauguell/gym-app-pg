@@ -141,7 +141,7 @@ export function ExerciseManager({ exercises }: Props) {
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-6">
-        <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-9">
           {CATEGORIES.map((c) => {
             const Icon = CATEGORY_ICONS[c] ?? Dumbbell;
             const active = c === category;
