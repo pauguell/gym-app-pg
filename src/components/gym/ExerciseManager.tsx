@@ -1,6 +1,19 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Dumbbell, MoveRight, Trash2, Plus } from "lucide-react";
+import {
+  Dumbbell,
+  MoveRight,
+  Trash2,
+  Plus,
+  HeartPulse,
+  Activity,
+  Footprints,
+  MoveHorizontal,
+  Hand,
+  CircleDot,
+  Shapes,
+  type LucideIcon,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
