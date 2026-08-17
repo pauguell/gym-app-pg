@@ -131,6 +131,10 @@ function GymHub() {
             <TabsContent value="analisi">
               <Analysis sets={sets} exercises={exercises} />
             </TabsContent>
+
+            <TabsContent value="exercicis">
+              <ExerciseManager exercises={exercises} />
+            </TabsContent>
           </>
         )}
       </Tabs>
