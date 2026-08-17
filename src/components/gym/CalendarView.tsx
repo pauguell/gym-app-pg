@@ -1,10 +1,21 @@
 import { useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Moon, Dumbbell } from "lucide-react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { ChevronLeft, ChevronRight, Moon, Dumbbell, Trash2, PlusCircle, X } from "lucide-react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { describeSet, formatDate, setVolume, toISODate, type SetWithExercise } from "@/lib/gym";
+import { LogForm } from "@/components/gym/LogForm";
+import {
+  deleteSet,
+  describeSet,
+  formatDate,
+  setVolume,
+  toISODate,
+  type Exercise,
+  type SetWithExercise,
+} from "@/lib/gym";
 
 const WEEKDAYS = ["Dl", "Dt", "Dc", "Dj", "Dv", "Ds", "Dg"];
 const MONTHS = [
