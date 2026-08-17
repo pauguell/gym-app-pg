@@ -1,18 +1,12 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Trash2, Save } from "lucide-react";
+import { Plus, Trash2, Save, ArrowLeft, Dumbbell } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   addSets,
@@ -24,6 +18,7 @@ import {
   formatDate,
   describeSet,
 } from "@/lib/gym";
+import { CATEGORY_ICONS } from "@/components/gym/category-icons";
 
 type Row = { weight: string; reps: string; duration: string };
 
@@ -41,21 +36,58 @@ export function LogForm({
   onDone?: () => void;
 }) {
   const queryClient = useQueryClient();
+  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [category, setCategory] = useState<string | null>(null);
   const [exerciseId, setExerciseId] = useState<string>("");
+  const [isNew, setIsNew] = useState(false);
   const [newName, setNewName] = useState("");
-  const [newCategory, setNewCategory] = useState<string>("Pit");
   const [ownDate, setOwnDate] = useState(toISODate(new Date()));
   const date = fixedDate ?? ownDate;
   const setDate = setOwnDate;
-  const [rows, setRows] = useState<Row[]>([{ ...emptyRow }, { ...emptyRow }, { ...emptyRow }]);
+  const [rows, setRows] = useState<Row[]>([
+    { ...emptyRow },
+    { ...emptyRow },
+    { ...emptyRow },
+  ]);
 
-  const isNew = exerciseId === "__new__";
+  const selectedExercise = useMemo(
+    () => exercises.find((e) => e.id === exerciseId) ?? null,
+    [exercises, exerciseId],
+  );
 
   const lastForExercise = useMemo(() => {
     if (!exerciseId || isNew) return null;
     const filtered = sets.filter((s) => s.exercise_id === exerciseId);
     return filtered[0] ?? null;
   }, [sets, exerciseId, isNew]);
+
+  const exercisesByCategory = useMemo(() => {
+    const map = new Map<string, Exercise[]>();
+    for (const e of exercises) {
+      const list = map.get(e.category) ?? [];
+      list.push(e);
+      map.set(e.category, list);
+    }
+    for (const list of map.values()) {
+      list.sort((a, b) => a.name.localeCompare(b.name));
+    }
+    return map;
+  }, [exercises]);
+
+  const categoryCounts = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const e of exercises) map.set(e.category, (map.get(e.category) ?? 0) + 1);
+    return map;
+  }, [exercises]);
+
+  const resetFlow = () => {
+    setStep(1);
+    setCategory(null);
+    setExerciseId("");
+    setIsNew(false);
+    setNewName("");
+    setRows([{ ...emptyRow }, { ...emptyRow }, { ...emptyRow }]);
+  };
 
   const mutation = useMutation({
     mutationFn: async () => {
@@ -72,7 +104,7 @@ export function LogForm({
       let id = exerciseId;
       if (isNew) {
         if (!newName.trim()) throw new Error("Escriu el nom del nou exercici.");
-        id = await ensureExercise(newName, newCategory);
+        id = await ensureExercise(newName, category ?? "Altres");
       }
       if (!id) throw new Error("Selecciona un exercici.");
 
@@ -80,8 +112,7 @@ export function LogForm({
     },
     onSuccess: () => {
       toast.success("Sèries registrades!");
-      setRows([{ ...emptyRow }, { ...emptyRow }, { ...emptyRow }]);
-      setNewName("");
+      resetFlow();
       queryClient.invalidateQueries();
       onDone?.();
     },
@@ -91,148 +122,219 @@ export function LogForm({
   const updateRow = (i: number, key: keyof Row, value: string) =>
     setRows((prev) => prev.map((r, idx) => (idx === i ? { ...r, [key]: value } : r)));
 
+  const selectCategory = (c: string) => {
+    setCategory(c);
+    setStep(2);
+  };
+
+  const selectExercise = (id: string) => {
+    setExerciseId(id);
+    setIsNew(false);
+    setStep(3);
+  };
+
+  const startNewExercise = () => {
+    setExerciseId("__new__");
+    setIsNew(true);
+    setNewName("");
+    setStep(3);
+  };
+
+  const goBack = () => {
+    if (step === 3) {
+      setStep(2);
+      setExerciseId("");
+      setIsNew(false);
+      setNewName("");
+    } else if (step === 2) {
+      setStep(1);
+      setCategory(null);
+    }
+  };
+
   return (
     <Card className="panel">
       <CardHeader>
         <CardTitle className="text-2xl">
           Registrar sèries{fixedDate ? ` · ${formatDate(fixedDate)}` : ""}
         </CardTitle>
-        {lastForExercise ? (
+        {step === 3 && lastForExercise ? (
           <p className="text-sm text-muted-foreground">
             Últim registre: {formatDate(lastForExercise.performed_on)} →{" "}
             {describeSet(lastForExercise)}
           </p>
         ) : (
           <p className="text-sm text-muted-foreground">
-            {fixedDate
-              ? "Tria un exercici i omple les sèries d'aquest dia."
-              : "Tria un exercici, la data i omple les sèries."}
+            {step === 1 && "Tria un grup muscular per començar."}
+            {step === 2 && "Tria l'exercici que vols registrar."}
+            {step === 3 && "Omple els detalls de les sèries."}
           </p>
         )}
       </CardHeader>
       <CardContent className="space-y-5">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-2">
-            <Label>Exercici</Label>
-            <Select value={exerciseId} onValueChange={setExerciseId}>
-              <SelectTrigger>
-                <SelectValue placeholder="Selecciona un exercici" />
-              </SelectTrigger>
-              <SelectContent>
-                {exercises.map((e) => (
-                  <SelectItem key={e.id} value={e.id}>
-                    {e.name} · {e.category}
-                  </SelectItem>
-                ))}
-                <SelectItem value="__new__">+ Nou exercici…</SelectItem>
-              </SelectContent>
-            </Select>
+        {step === 1 && (
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-9">
+            {CATEGORIES.map((c) => {
+              const Icon = CATEGORY_ICONS[c] ?? Dumbbell;
+              return (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => selectCategory(c)}
+                  className="relative mx-auto flex aspect-square w-full max-w-[110px] flex-col items-center justify-center gap-1.5 rounded-xl border border-border/60 p-2 text-center text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground"
+                >
+                  <Icon className="h-6 w-6" />
+                  <span className="text-[11px] leading-tight">{c}</span>
+                  <Badge
+                    variant="secondary"
+                    className="absolute right-1 top-1 h-5 min-w-5 justify-center px-1 text-[10px]"
+                  >
+                    {categoryCounts.get(c) ?? 0}
+                  </Badge>
+                </button>
+              );
+            })}
           </div>
-          {!fixedDate && (
-            <div className="space-y-2">
-              <Label htmlFor="date">Data</Label>
-              <Input
-                id="date"
-                type="date"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-              />
-            </div>
-          )}
-        </div>
+        )}
 
-        {isNew && (
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="newName">Nom del nou exercici</Label>
-              <Input
-                id="newName"
-                value={newName}
-                onChange={(e) => setNewName(e.target.value)}
-                placeholder="Ex: Press Inclinat"
-              />
+        {step === 2 && category && (
+          <div className="space-y-3">
+            <div className="flex items-center gap-2">
+              <Button variant="ghost" size="sm" onClick={goBack}>
+                <ArrowLeft className="mr-1 h-4 w-4" /> Enrere
+              </Button>
+              <span className="text-sm text-muted-foreground">{category}</span>
             </div>
-            <div className="space-y-2">
-              <Label>Categoria</Label>
-              <Select value={newCategory} onValueChange={setNewCategory}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {CATEGORIES.map((c) => (
-                    <SelectItem key={c} value={c}>
-                      {c}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+            <div className="grid gap-2">
+              {(exercisesByCategory.get(category) ?? []).map((ex) => (
+                <Button
+                  key={ex.id}
+                  variant="outline"
+                  className="h-auto justify-start px-4 py-3 text-left"
+                  onClick={() => selectExercise(ex.id)}
+                >
+                  {ex.name}
+                </Button>
+              ))}
+              <Button
+                variant="secondary"
+                className="h-auto justify-start px-4 py-3 text-left"
+                onClick={startNewExercise}
+              >
+                <Plus className="mr-2 h-4 w-4" /> Nou exercici
+              </Button>
             </div>
           </div>
         )}
 
-        <div className="space-y-3">
-          <div className="hidden grid-cols-[2.5rem_1fr_1fr_1fr_2.5rem] gap-3 text-xs uppercase tracking-wide text-muted-foreground sm:grid">
-            <span>#</span>
-            <span>Pes (kg)</span>
-            <span>Reps</span>
-            <span>Durada (min)</span>
-            <span />
-          </div>
-          {rows.map((row, i) => (
-            <div
-              key={i}
-              className="grid grid-cols-2 items-center gap-3 sm:grid-cols-[2.5rem_1fr_1fr_1fr_2.5rem]"
-            >
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/15 text-sm font-semibold text-primary">
-                {i + 1}
+        {step === 3 && (
+          <div className="space-y-5">
+            <div className="flex items-center gap-2">
+              <Button variant="ghost" size="sm" onClick={goBack}>
+                <ArrowLeft className="mr-1 h-4 w-4" /> Enrere
+              </Button>
+              <span className="text-sm font-medium">
+                {isNew ? "Nou exercici" : selectedExercise?.name}
               </span>
-              <Input
-                inputMode="decimal"
-                placeholder="kg"
-                value={row.weight}
-                onChange={(e) => updateRow(i, "weight", e.target.value)}
-              />
-              <Input
-                inputMode="numeric"
-                placeholder="reps"
-                value={row.reps}
-                onChange={(e) => updateRow(i, "reps", e.target.value)}
-              />
-              <Input
-                inputMode="decimal"
-                placeholder="min"
-                value={row.duration}
-                onChange={(e) => updateRow(i, "duration", e.target.value)}
-              />
+              {!isNew && selectedExercise && (
+                <Badge variant="outline" className="ml-auto">
+                  {selectedExercise.category}
+                </Badge>
+              )}
+            </div>
+
+            {isNew && (
+              <div className="space-y-2">
+                <Label htmlFor="newName">Nom del nou exercici</Label>
+                <Input
+                  id="newName"
+                  value={newName}
+                  onChange={(e) => setNewName(e.target.value)}
+                  placeholder="Ex: Press Inclinat"
+                />
+                <p className="text-xs text-muted-foreground">
+                  Es crearà dins del grup «{category}».
+                </p>
+              </div>
+            )}
+
+            {!fixedDate && (
+              <div className="space-y-2">
+                <Label htmlFor="date">Data</Label>
+                <Input
+                  id="date"
+                  type="date"
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                />
+              </div>
+            )}
+
+            <div className="space-y-3">
+              <div className="hidden grid-cols-[2.5rem_1fr_1fr_1fr_2.5rem] gap-3 text-xs uppercase tracking-wide text-muted-foreground sm:grid">
+                <span>#</span>
+                <span>Pes (kg)</span>
+                <span>Reps</span>
+                <span>Durada (min)</span>
+                <span />
+              </div>
+              {rows.map((row, i) => (
+                <div
+                  key={i}
+                  className="grid grid-cols-2 items-center gap-3 sm:grid-cols-[2.5rem_1fr_1fr_1fr_2.5rem]"
+                >
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/15 text-sm font-semibold text-primary">
+                    {i + 1}
+                  </span>
+                  <Input
+                    inputMode="decimal"
+                    placeholder="kg"
+                    value={row.weight}
+                    onChange={(e) => updateRow(i, "weight", e.target.value)}
+                  />
+                  <Input
+                    inputMode="numeric"
+                    placeholder="reps"
+                    value={row.reps}
+                    onChange={(e) => updateRow(i, "reps", e.target.value)}
+                  />
+                  <Input
+                    inputMode="decimal"
+                    placeholder="min"
+                    value={row.duration}
+                    onChange={(e) => updateRow(i, "duration", e.target.value)}
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Eliminar sèrie ${i + 1}`}
+                    onClick={() => setRows((prev) => prev.filter((_, idx) => idx !== i))}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
+              ))}
               <Button
                 type="button"
-                variant="ghost"
-                size="icon"
-                aria-label={`Eliminar sèrie ${i + 1}`}
-                onClick={() => setRows((prev) => prev.filter((_, idx) => idx !== i))}
+                variant="secondary"
+                onClick={() => setRows((prev) => [...prev, { ...emptyRow }])}
               >
-                <Trash2 className="h-4 w-4" />
+                <Plus className="mr-2 h-4 w-4" /> Afegir sèrie
               </Button>
             </div>
-          ))}
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={() => setRows((prev) => [...prev, { ...emptyRow }])}
-          >
-            <Plus className="mr-2 h-4 w-4" /> Afegir sèrie
-          </Button>
-        </div>
 
-        <Button
-          className="w-full"
-          size="lg"
-          disabled={mutation.isPending}
-          onClick={() => mutation.mutate()}
-        >
-          <Save className="mr-2 h-4 w-4" />
-          {mutation.isPending ? "Guardant…" : "Guardar entrenament"}
-        </Button>
+            <Button
+              className="w-full"
+              size="lg"
+              disabled={mutation.isPending}
+              onClick={() => mutation.mutate()}
+            >
+              <Save className="mr-2 h-4 w-4" />
+              {mutation.isPending ? "Guardant…" : "Guardar entrenament"}
+            </Button>
+          </div>
+        )}
       </CardContent>
     </Card>
   );
