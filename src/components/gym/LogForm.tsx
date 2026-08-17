@@ -83,6 +83,7 @@ export function LogForm({
       setRows([{ ...emptyRow }, { ...emptyRow }, { ...emptyRow }]);
       setNewName("");
       queryClient.invalidateQueries();
+      onDone?.();
     },
     onError: (e: Error) => toast.error(e.message),
   });
