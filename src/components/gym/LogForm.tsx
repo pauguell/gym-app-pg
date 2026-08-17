@@ -94,7 +94,9 @@ export function LogForm({
   return (
     <Card className="panel">
       <CardHeader>
-        <CardTitle className="text-2xl">Registrar sèries</CardTitle>
+        <CardTitle className="text-2xl">
+          Registrar sèries{fixedDate ? ` · ${formatDate(fixedDate)}` : ""}
+        </CardTitle>
         {lastForExercise ? (
           <p className="text-sm text-muted-foreground">
             Últim registre: {formatDate(lastForExercise.performed_on)} →{" "}
@@ -102,7 +104,9 @@ export function LogForm({
           </p>
         ) : (
           <p className="text-sm text-muted-foreground">
-            Tria un exercici, la data i omple les sèries.
+            {fixedDate
+              ? "Tria un exercici i omple les sèries d'aquest dia."
+              : "Tria un exercici, la data i omple les sèries."}
           </p>
         )}
       </CardHeader>
