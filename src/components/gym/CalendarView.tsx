@@ -45,11 +45,13 @@ function DayExerciseCard({
   list,
   performedOn,
   onChanged,
+  onDelete,
 }: {
   name: string;
   list: SetWithExercise[];
   performedOn: string;
   onChanged: () => void;
+  onDelete: (id: string) => void;
 }) {
   const queryClient = useQueryClient();
   const [showForm, setShowForm] = useState(false);
