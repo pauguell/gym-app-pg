@@ -16,17 +16,17 @@ import { fetchExercises, fetchSets } from "@/lib/gym";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Gym Hub — Registre de força, 1RM i volum" },
+      { title: "Gym Hub - Registre d'exercicis personalitzat" },
       {
         name: "description",
         content:
-          "Registra sèries, controla el volum d'entrenament, estima el teu 1RM i visualitza l'evolució amb gràfics clars.",
+          "Registra els teus entrenaments de gimnàs, controla sèries, reps, pesos i volum, i visualitza la teva evolució amb gràfics clars.",
       },
-      { property: "og:title", content: "Gym Hub — Registre de força, 1RM i volum" },
+      { property: "og:title", content: "Gym Hub - Registre d'exercicis personalitzat" },
       {
         property: "og:description",
         content:
-          "Registra sèries, controla el volum d'entrenament, estima el teu 1RM i visualitza l'evolució amb gràfics clars.",
+          "Registra els teus entrenaments de gimnàs, controla sèries, reps, pesos i volum, i visualitza la teva evolució amb gràfics clars.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

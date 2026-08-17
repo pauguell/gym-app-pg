@@ -14,12 +14,12 @@ import { lovable } from "@/integrations/lovable/index";
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "Accedir — Gym Hub" },
+      { title: "Accedir — Gym Hub - Registre d'exercicis personalitzat" },
       {
         name: "description",
         content: "Inicia sessió a Gym Hub per registrar i gestionar els teus entrenaments.",
       },
-      { property: "og:title", content: "Accedir — Gym Hub" },
+      { property: "og:title", content: "Accedir — Gym Hub - Registre d'exercicis personalitzat" },
       {
         property: "og:description",
         content: "Inicia sessió a Gym Hub per registrar i gestionar els teus entrenaments.",
