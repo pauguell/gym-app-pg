@@ -51,18 +51,6 @@ function GymHub() {
   const exercises = exercisesQuery.data ?? [];
   const sets = useMemo(() => setsQuery.data ?? [], [setsQuery.data]);
 
-  const stats = useMemo(() => {
-    const days = new Set(sets.map((s) => s.performed_on));
-    const volume = sets.reduce((acc, s) => acc + setVolume(s), 0);
-    const minutes = sets.reduce((acc, s) => acc + (s.duration_min ?? 0), 0);
-    return {
-      series: sets.length,
-      days: days.size,
-      volume: Math.round(volume),
-      minutes: Math.round(minutes),
-      exercises: exercises.length,
-    };
-  }, [sets, exercises]);
 
   const loading = exercisesQuery.isLoading || setsQuery.isLoading;
 
