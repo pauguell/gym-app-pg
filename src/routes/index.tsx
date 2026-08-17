@@ -103,18 +103,8 @@ function GymHub() {
 
       </header>
 
-      <section className="mb-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {loading ? (
-          Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-20 rounded-xl" />)
-        ) : (
-          <>
-            <StatCard icon={Activity} label="Sèries totals" value={stats.series} />
-            <StatCard icon={Flame} label="Volum acumulat" value={stats.volume} suffix="kg" />
-            <StatCard icon={CalendarDays} label="Dies entrenats" value={stats.days} />
-            <StatCard icon={Timer} label="Temps registrat" value={stats.minutes} suffix="min" />
-          </>
-        )}
-      </section>
+      <Tabs defaultValue="calendari" className="space-y-6">
+
 
       <Tabs defaultValue="calendari" className="space-y-6">
         <TabsList className="grid w-full grid-cols-2">
