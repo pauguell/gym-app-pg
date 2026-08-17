@@ -359,36 +359,14 @@ export function CalendarView({
           ) : (
             <ul className="space-y-4">
               {grouped.map(([name, list]) => (
-                <li key={name} className="rounded-xl border border-border bg-background/40 p-4">
-                  <div className="mb-3 flex items-center justify-between gap-2">
-                    <p className="flex items-center gap-2 font-semibold">
-                      <Dumbbell className="h-4 w-4 text-primary" />
-                      {name}
-                    </p>
-                    <Badge variant="outline">{list[0]?.exercise?.category}</Badge>
-                  </div>
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    {list.map((s) => (
-                      <div
-                        key={s.id}
-                        className="flex items-center justify-between gap-2 rounded-lg bg-secondary/60 px-3 py-2 text-sm"
-                      >
-                        <span className="text-muted-foreground">Sèrie {s.set_number}</span>
-                        <span className="ml-auto font-medium">{describeSet(s)}</span>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-7 w-7 shrink-0"
-                          aria-label={`Eliminar sèrie ${s.set_number} de ${name}`}
-                          disabled={removeMutation.isPending}
-                          onClick={() => removeMutation.mutate(s.id)}
-                        >
-                          <Trash2 className="h-4 w-4 text-destructive" />
-                        </Button>
-                      </div>
-                    ))}
-                  </div>
-                </li>
+                <DayExerciseCard
+                  key={name}
+                  name={name}
+                  list={list}
+                  performedOn={selected}
+                  onChanged={() => {}}
+                  onDelete={(id) => removeMutation.mutate(id)}
+                />
               ))}
             </ul>
           )}
