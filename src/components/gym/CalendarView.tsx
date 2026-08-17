@@ -249,6 +249,18 @@ export function CalendarView({
 
   const year = cursor.getFullYear();
   const month = cursor.getMonth();
+  const monthPrefix = `${year}-${String(month + 1).padStart(2, "0")}`;
+  const monthSets = useMemo(
+    () => sets.filter((s) => s.performed_on.startsWith(monthPrefix)),
+    [sets, monthPrefix]
+  );
+  const monthDays = useMemo(() => new Set(monthSets.map((s) => s.performed_on)).size, [monthSets]);
+  const monthExercises = useMemo(() => new Set(monthSets.map((s) => s.exercise_id)).size, [monthSets]);
+  const monthSeries = monthSets.length;
+
+  const year = cursor.getFullYear();
+
+  const month = cursor.getMonth();
   const firstDay = new Date(year, month, 1);
   const offset = (firstDay.getDay() + 6) % 7; // dilluns primer
   const daysInMonth = new Date(year, month + 1, 0).getDate();
