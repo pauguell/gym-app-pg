@@ -32,15 +32,21 @@ const emptyRow: Row = { weight: "", reps: "", duration: "" };
 export function LogForm({
   exercises,
   sets,
+  fixedDate,
+  onDone,
 }: {
   exercises: Exercise[];
   sets: SetWithExercise[];
+  fixedDate?: string;
+  onDone?: () => void;
 }) {
   const queryClient = useQueryClient();
   const [exerciseId, setExerciseId] = useState<string>("");
   const [newName, setNewName] = useState("");
   const [newCategory, setNewCategory] = useState<string>("Pit");
-  const [date, setDate] = useState(toISODate(new Date()));
+  const [ownDate, setOwnDate] = useState(toISODate(new Date()));
+  const date = fixedDate ?? ownDate;
+  const setDate = setOwnDate;
   const [rows, setRows] = useState<Row[]>([{ ...emptyRow }, { ...emptyRow }, { ...emptyRow }]);
 
   const isNew = exerciseId === "__new__";
@@ -77,6 +83,7 @@ export function LogForm({
       setRows([{ ...emptyRow }, { ...emptyRow }, { ...emptyRow }]);
       setNewName("");
       queryClient.invalidateQueries();
+      onDone?.();
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -87,7 +94,9 @@ export function LogForm({
   return (
     <Card className="panel">
       <CardHeader>
-        <CardTitle className="text-2xl">Registrar sèries</CardTitle>
+        <CardTitle className="text-2xl">
+          Registrar sèries{fixedDate ? ` · ${formatDate(fixedDate)}` : ""}
+        </CardTitle>
         {lastForExercise ? (
           <p className="text-sm text-muted-foreground">
             Últim registre: {formatDate(lastForExercise.performed_on)} →{" "}
@@ -95,7 +104,9 @@ export function LogForm({
           </p>
         ) : (
           <p className="text-sm text-muted-foreground">
-            Tria un exercici, la data i omple les sèries.
+            {fixedDate
+              ? "Tria un exercici i omple les sèries d'aquest dia."
+              : "Tria un exercici, la data i omple les sèries."}
           </p>
         )}
       </CardHeader>
@@ -117,15 +128,17 @@ export function LogForm({
               </SelectContent>
             </Select>
           </div>
-          <div className="space-y-2">
-            <Label htmlFor="date">Data</Label>
-            <Input
-              id="date"
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-            />
-          </div>
+          {!fixedDate && (
+            <div className="space-y-2">
+              <Label htmlFor="date">Data</Label>
+              <Input
+                id="date"
+                type="date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+              />
+            </div>
+          )}
         </div>
 
         {isNew && (
