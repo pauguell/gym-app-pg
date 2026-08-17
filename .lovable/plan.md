@@ -9,7 +9,7 @@ A la capçalera de cada exercici del dia, al costat de la categoria:
 - **Botó "Repetir"** (icona de còpia): amb un sol clic afegeix una sèrie nova amb el mateix pes / reps / durada que l'última sèrie d'aquell exercici del dia. El número de sèrie s'assigna automàticament (l'últim + 1). Mostra un toast de confirmació.
 - **Botó "+ Sèrie"**: obre un mini-formulari just sota l'exercici amb pes, reps i durada ja precarregats amb els valors de l'última sèrie del dia, editables abans de guardar. Botons Guardar / Cancel·lar.
 
-Si l'exercici encara no té cap sèrie aquell dia (cas que no es pot donar a la llista), els camps surten buits.
+Només es mostren exercicis amb almenys una sèrie registrada aquell dia.
 
 El botó general **"Registrar exercici / sèries"** del final es manté igual, per registrar exercicis nous del dia.
 
