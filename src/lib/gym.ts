@@ -125,6 +125,62 @@ export async function addSet(
   if (error) throw error;
 }
 
+export async function createExercise(name: string, category: string): Promise<string> {
+  const userId = await requireUserId();
+  const clean = name.trim();
+  if (!clean) throw new Error("El nom no pot estar buit.");
+  const { data: existing } = await supabase
+    .from("exercises")
+    .select("id")
+    .ilike("name", clean)
+    .maybeSingle();
+  if (existing) throw new Error("Ja existeix un exercici amb aquest nom.");
+  const { data, error } = await supabase
+    .from("exercises")
+    .insert({ name: clean, category, user_id: userId })
+    .select("id")
+    .single();
+  if (error) throw error;
+  return (data as { id: string }).id;
+}
+
+export async function updateExerciseCategory(id: string, category: string) {
+  const userId = await requireUserId();
+  const { error } = await supabase
+    .from("exercises")
+    .update({ category })
+    .eq("id", id)
+    .eq("user_id", userId);
+  if (error) throw error;
+}
+
+export async function countSetsForExercise(id: string): Promise<number> {
+  const userId = await requireUserId();
+  const { count, error } = await supabase
+    .from("workout_sets")
+    .select("id", { count: "exact", head: true })
+    .eq("exercise_id", id)
+    .eq("user_id", userId);
+  if (error) throw error;
+  return count ?? 0;
+}
+
+export async function deleteExercise(id: string) {
+  const userId = await requireUserId();
+  const { error: setsError } = await supabase
+    .from("workout_sets")
+    .delete()
+    .eq("exercise_id", id)
+    .eq("user_id", userId);
+  if (setsError) throw setsError;
+  const { error } = await supabase
+    .from("exercises")
+    .delete()
+    .eq("id", id)
+    .eq("user_id", userId);
+  if (error) throw error;
+}
+
 export async function deleteSet(id: string) {
   await requireUserId();
   const { error } = await supabase.from("workout_sets").delete().eq("id", id);
