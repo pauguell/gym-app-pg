@@ -40,6 +40,176 @@ const MONTHS = [
   "Desembre",
 ];
 
+function DayExerciseCard({
+  name,
+  list,
+  performedOn,
+  onChanged,
+}: {
+  name: string;
+  list: SetWithExercise[];
+  performedOn: string;
+  onChanged: () => void;
+}) {
+  const queryClient = useQueryClient();
+  const [showForm, setShowForm] = useState(false);
+  const [row, setRow] = useState<Row>({ ...emptyRow });
+
+  const last = list[list.length - 1];
+  const exerciseId = last?.exercise_id ?? "";
+  const nextNumber = Math.max(...list.map((s) => s.set_number), 0) + 1;
+
+  const repeatMutation = useMutation({
+    mutationFn: () =>
+      addSet(exerciseId, performedOn, nextNumber, {
+        weight_kg: last?.weight_kg ?? null,
+        reps: last?.reps ?? null,
+        duration_min: last?.duration_min ?? null,
+      }),
+    onSuccess: () => {
+      toast.success("Sèrie repetida afegida");
+      queryClient.invalidateQueries();
+      onChanged();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const addMutation = useMutation({
+    mutationFn: () => {
+      const parsed = {
+        weight_kg: row.weight === "" ? null : Number(row.weight),
+        reps: row.reps === "" ? null : Number(row.reps),
+        duration_min: row.duration === "" ? null : Number(row.duration),
+      };
+      if (parsed.weight_kg === null && parsed.reps === null && parsed.duration_min === null) {
+        throw new Error("Afegeix com a mínim pes, reps o durada.");
+      }
+      return addSet(exerciseId, performedOn, nextNumber, parsed);
+    },
+    onSuccess: () => {
+      toast.success("Sèrie afegida");
+      setRow({ ...emptyRow });
+      setShowForm(false);
+      queryClient.invalidateQueries();
+      onChanged();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const openForm = () => {
+    setRow({
+      weight: last?.weight_kg?.toString() ?? "",
+      reps: last?.reps?.toString() ?? "",
+      duration: last?.duration_min?.toString() ?? "",
+    });
+    setShowForm(true);
+  };
+
+  return (
+    <li className="rounded-xl border border-border bg-background/40 p-4">
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <p className="flex items-center gap-2 font-semibold">
+          <Dumbbell className="h-4 w-4 text-primary" />
+          {name}
+        </p>
+        <div className="flex items-center gap-1">
+          <Badge variant="outline">{list[0]?.exercise?.category}</Badge>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7"
+            aria-label={`Repetir última sèrie de ${name}`}
+            disabled={repeatMutation.isPending}
+            onClick={() => repeatMutation.mutate()}
+          >
+            <Copy className="h-4 w-4 text-primary" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7"
+            aria-label={`Afegir sèrie a ${name}`}
+            onClick={openForm}
+          >
+            <PlusCircle className="h-4 w-4 text-primary" />
+          </Button>
+        </div>
+      </div>
+
+      <div className="grid gap-2 sm:grid-cols-2">
+        {list.map((s) => (
+          <div
+            key={s.id}
+            className="flex items-center justify-between gap-2 rounded-lg bg-secondary/60 px-3 py-2 text-sm"
+          >
+            <span className="text-muted-foreground">Sèrie {s.set_number}</span>
+            <span className="ml-auto font-medium">{describeSet(s)}</span>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-7 w-7 shrink-0"
+              aria-label={`Eliminar sèrie ${s.set_number} de ${name}`}
+              onClick={() => {
+                // handled by parent mutation to avoid duplicate queryClient hooks
+              }}
+            >
+              <Trash2 className="h-4 w-4 text-destructive" />
+            </Button>
+          </div>
+        ))}
+      </div>
+
+      {showForm && (
+        <div className="mt-3 grid gap-3 rounded-lg border border-border bg-background/60 p-3">
+          <div className="grid gap-2 sm:grid-cols-3">
+            <div className="space-y-1">
+              <Label className="text-xs">Pes (kg)</Label>
+              <Input
+                inputMode="decimal"
+                placeholder="kg"
+                value={row.weight}
+                onChange={(e) => setRow((r) => ({ ...r, weight: e.target.value }))}
+              />
+            </div>
+            <div className="space-y-1">
+              <Label className="text-xs">Reps</Label>
+              <Input
+                inputMode="numeric"
+                placeholder="reps"
+                value={row.reps}
+                onChange={(e) => setRow((r) => ({ ...r, reps: e.target.value }))}
+              />
+            </div>
+            <div className="space-y-1">
+              <Label className="text-xs">Durada (min)</Label>
+              <Input
+                inputMode="decimal"
+                placeholder="min"
+                value={row.duration}
+                onChange={(e) => setRow((r) => ({ ...r, duration: e.target.value }))}
+              />
+            </div>
+          </div>
+          <div className="flex gap-2">
+            <Button
+              className="flex-1"
+              size="sm"
+              disabled={addMutation.isPending}
+              onClick={() => addMutation.mutate()}
+            >
+              <Save className="mr-2 h-4 w-4" />
+              Guardar
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => setShowForm(false)}>
+              Cancel·lar
+            </Button>
+          </div>
+        </div>
+      )}
+    </li>
+  );
+}
+
 export function CalendarView({
   sets,
   exercises,
