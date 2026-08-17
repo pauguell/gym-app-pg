@@ -106,6 +106,25 @@ export async function addSets(input: NewSetInput) {
   if (error) throw error;
 }
 
+export async function addSet(
+  exerciseId: string,
+  performedOn: string,
+  setNumber: number,
+  values: { weight_kg: number | null; reps: number | null; duration_min: number | null },
+) {
+  const userId = await requireUserId();
+  const { error } = await supabase.from("workout_sets").insert({
+    user_id: userId,
+    exercise_id: exerciseId,
+    performed_on: performedOn,
+    set_number: setNumber,
+    weight_kg: values.weight_kg,
+    reps: values.reps,
+    duration_min: values.duration_min,
+  });
+  if (error) throw error;
+}
+
 export async function deleteSet(id: string) {
   await requireUserId();
   const { error } = await supabase.from("workout_sets").delete().eq("id", id);
