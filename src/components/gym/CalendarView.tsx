@@ -20,6 +20,10 @@ import {
   type SetWithExercise,
 } from "@/lib/gym";
 
+type Row = { weight: string; reps: string; duration: string };
+
+const emptyRow: Row = { weight: "", reps: "", duration: "" };
+
 const WEEKDAYS = ["Dl", "Dt", "Dc", "Dj", "Dv", "Ds", "Dg"];
 const MONTHS = [
   "Gener",
