@@ -1,6 +1,19 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Dumbbell, MoveRight, Trash2, Plus } from "lucide-react";
+import {
+  Dumbbell,
+  MoveRight,
+  Trash2,
+  Plus,
+  HeartPulse,
+  Activity,
+  Footprints,
+  MoveHorizontal,
+  Hand,
+  CircleDot,
+  Shapes,
+  type LucideIcon,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -31,6 +44,18 @@ import {
   updateExerciseCategory,
   type Exercise,
 } from "@/lib/gym";
+
+const CATEGORY_ICONS: Record<string, LucideIcon> = {
+  Pit: HeartPulse,
+  Esquena: MoveHorizontal,
+  Cames: Footprints,
+  Espatlles: Shapes,
+  "Braços": Hand,
+  Core: CircleDot,
+  Cardio: Activity,
+  "Cames / Espatlles": Dumbbell,
+  Altres: Dumbbell,
+};
 
 type Props = { exercises: Exercise[] };
 
@@ -116,20 +141,33 @@ export function ExerciseManager({ exercises }: Props) {
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-6">
-        <div className="flex flex-wrap gap-2">
-          {CATEGORIES.map((c) => (
-            <Button
-              key={c}
-              size="sm"
-              variant={c === category ? "default" : "outline"}
-              onClick={() => setCategory(c)}
-            >
-              {c}
-              <Badge variant="secondary" className="ml-2">
-                {counts.get(c) ?? 0}
-              </Badge>
-            </Button>
-          ))}
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-9">
+          {CATEGORIES.map((c) => {
+            const Icon = CATEGORY_ICONS[c] ?? Dumbbell;
+            const active = c === category;
+            return (
+              <button
+                key={c}
+                type="button"
+                onClick={() => setCategory(c)}
+                aria-pressed={active}
+                className={`relative mx-auto flex aspect-square w-full max-w-[110px] flex-col items-center justify-center gap-1.5 rounded-xl border p-2 text-center transition-colors ${
+                  active
+                    ? "border-primary bg-primary/15 text-foreground"
+                    : "border-border/60 text-muted-foreground hover:border-primary/50 hover:text-foreground"
+                }`}
+              >
+                <Icon className={`h-6 w-6 ${active ? "text-primary" : ""}`} />
+                <span className="text-[11px] leading-tight">{c}</span>
+                <Badge
+                  variant="secondary"
+                  className="absolute right-1 top-1 h-5 min-w-5 justify-center px-1 text-[10px]"
+                >
+                  {counts.get(c) ?? 0}
+                </Badge>
+              </button>
+            );
+          })}
         </div>
 
         <div className="space-y-2">
