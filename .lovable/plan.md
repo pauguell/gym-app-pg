@@ -1,23 +1,22 @@
-# Registre integrat al calendari
+# Afegir sèries ràpid per exercici
 
-Eliminar la pestanya "Registrar" i moure tota la funcionalitat de registrar/eliminar dins la vista de calendari, lligada al dia seleccionat.
+Dins la targeta del dia del calendari, cada exercici ja registrat tindrà els seus propis botons per afegir una sèrie més, copiant l'última sèrie d'aquell exercici en aquell mateix dia.
 
 ## Com quedarà
 
-- Pestanyes: **Calendari** i **Anàlisi** (2 en lloc de 3).
-- A la targeta del dia seleccionat (dreta del calendari):
-  - Els exercicis fets aquell dia, agrupats com ara, amb un botó d'esborrar (icona paperera) a cada sèrie.
-  - Si no hi ha res: es manté el missatge "Dia de descans".
-  - A sota, un botó **"Registrar exercici / sèries"** que obre el formulari.
-- El formulari apareix dins la mateixa targeta (desplegable), amb la data ja fixada al dia seleccionat (sense camp de data manual).
-- Es manté tot: triar exercici existent o crear-ne un de nou amb categoria, files de pes/reps/durada, afegir/treure files, últim registre de l'exercici, i missatges toast.
-- Després de guardar o esborrar, el dia s'actualitza automàticament.
+A la capçalera de cada exercici del dia, al costat de la categoria:
+
+- **Botó "Repetir"** (icona de còpia): amb un sol clic afegeix una sèrie nova amb el mateix pes / reps / durada que l'última sèrie d'aquell exercici del dia. El número de sèrie s'assigna automàticament (l'últim + 1). Mostra un toast de confirmació.
+- **Botó "+ Sèrie"**: obre un mini-formulari just sota l'exercici amb pes, reps i durada ja precarregats amb els valors de l'última sèrie del dia, editables abans de guardar. Botons Guardar / Cancel·lar.
+
+Si l'exercici encara no té cap sèrie aquell dia (cas que no es pot donar a la llista), els camps surten buits.
+
+El botó general **"Registrar exercici / sèries"** del final es manté igual, per registrar exercicis nous del dia.
+
+Format, colors i tipografia sense canvis.
 
 ## Detalls tècnics
 
-- `CalendarView.tsx`: afegir estat `showForm`, botó d'eliminar per sèrie (mutació `deleteSet` + `invalidateQueries`), i renderitzar `<LogForm date={selected} />` sota la llista.
-- `LogForm.tsx`: acceptar props `date` (controlada externament) i `onDone`; amagar el selector de data quan ve del calendari. Cap canvi a `src/lib/gym.ts`.
-- `routes/index.tsx`: treure la pestanya "Registrar" i els imports de `DeleteList`/`LogForm`; graella de pestanyes a 2 columnes.
-- `DeleteList.tsx` queda sense ús: s'elimina el fitxer (la cerca global d'esborrat desapareix; l'esborrat es fa des del dia al calendari).
-
-Format visual, colors i tipografia actuals es mantenen sense canvis.
+- `src/lib/gym.ts`: nova funció `addSet(exerciseId, performedOn, setNumber, values)` (o reutilitzar `addSets` amb un `startNumber` opcional) perquè la sèrie afegida continuï la numeració existent en lloc de reiniciar a 1.
+- `src/components/gym/CalendarView.tsx`: nou subcomponent `DayExerciseCard` amb estat local del mini-formulari i una mutació `useMutation` que crida la nova funció i fa `invalidateQueries`.
+- Cap canvi a la base de dades ni a les regles d'accés.
