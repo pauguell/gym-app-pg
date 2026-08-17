@@ -271,6 +271,7 @@ export function LogForm({
             )}
 
             <div className="space-y-3">
+              {/* Desktop header */}
               <div className="hidden grid-cols-[2.5rem_1fr_1fr_1fr_2.5rem] gap-3 text-xs uppercase tracking-wide text-muted-foreground sm:grid">
                 <span>#</span>
                 <span>Pes (kg)</span>
@@ -278,36 +279,106 @@ export function LogForm({
                 <span>Durada (min)</span>
                 <span />
               </div>
+
               {rows.map((row, i) => (
                 <div
                   key={i}
-                  className="grid grid-cols-2 items-center gap-3 sm:grid-cols-[2.5rem_1fr_1fr_1fr_2.5rem]"
+                  className="relative rounded-xl border border-border/60 bg-secondary/20 p-3 sm:grid sm:grid-cols-[2.5rem_1fr_1fr_1fr_2.5rem] sm:items-center sm:gap-3 sm:border-0 sm:bg-transparent sm:p-0"
                 >
-                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/15 text-sm font-semibold text-primary">
+                  {/* Mobile header: number + delete */}
+                  <div className="mb-3 flex items-center justify-between sm:mb-0 sm:hidden">
+                    <div className="flex items-center gap-2">
+                      <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/15 text-sm font-semibold text-primary">
+                        {i + 1}
+                      </span>
+                      <span className="text-sm font-medium">Sèrie {i + 1}</span>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                      aria-label={`Eliminar sèrie ${i + 1}`}
+                      onClick={() => setRows((prev) => prev.filter((_, idx) => idx !== i))}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+
+                  {/* Desktop number */}
+                  <span className="hidden h-9 w-9 items-center justify-center rounded-full bg-primary/15 text-sm font-semibold text-primary sm:flex">
                     {i + 1}
                   </span>
+
+                  {/* Mobile fields */}
+                  <div className="grid grid-cols-2 gap-3 sm:hidden">
+                    <div className="space-y-1">
+                      <Label htmlFor={`weight-${i}`} className="text-[11px] text-muted-foreground">
+                        Pes (kg)
+                      </Label>
+                      <Input
+                        id={`weight-${i}`}
+                        inputMode="decimal"
+                        placeholder="0"
+                        value={row.weight}
+                        onChange={(e) => updateRow(i, "weight", e.target.value)}
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label htmlFor={`reps-${i}`} className="text-[11px] text-muted-foreground">
+                        Reps
+                      </Label>
+                      <Input
+                        id={`reps-${i}`}
+                        inputMode="numeric"
+                        placeholder="0"
+                        value={row.reps}
+                        onChange={(e) => updateRow(i, "reps", e.target.value)}
+                      />
+                    </div>
+                    <div className="col-span-2 space-y-1">
+                      <Label htmlFor={`duration-${i}`} className="text-[11px] text-muted-foreground">
+                        Durada (min)
+                      </Label>
+                      <Input
+                        id={`duration-${i}`}
+                        inputMode="decimal"
+                        placeholder="0"
+                        value={row.duration}
+                        onChange={(e) => updateRow(i, "duration", e.target.value)}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Desktop fields */}
                   <Input
+                    className="hidden sm:block"
                     inputMode="decimal"
                     placeholder="kg"
                     value={row.weight}
                     onChange={(e) => updateRow(i, "weight", e.target.value)}
                   />
                   <Input
+                    className="hidden sm:block"
                     inputMode="numeric"
                     placeholder="reps"
                     value={row.reps}
                     onChange={(e) => updateRow(i, "reps", e.target.value)}
                   />
                   <Input
+                    className="hidden sm:block"
                     inputMode="decimal"
                     placeholder="min"
                     value={row.duration}
                     onChange={(e) => updateRow(i, "duration", e.target.value)}
                   />
+
+                  {/* Desktop delete */}
                   <Button
                     type="button"
                     variant="ghost"
                     size="icon"
+                    className="hidden sm:flex"
                     aria-label={`Eliminar sèrie ${i + 1}`}
                     onClick={() => setRows((prev) => prev.filter((_, idx) => idx !== i))}
                   >
@@ -315,9 +386,11 @@ export function LogForm({
                   </Button>
                 </div>
               ))}
+
               <Button
                 type="button"
                 variant="secondary"
+                className="w-full sm:w-auto"
                 onClick={() => setRows((prev) => [...prev, { ...emptyRow }])}
               >
                 <Plus className="mr-2 h-4 w-4" /> Afegir sèrie
