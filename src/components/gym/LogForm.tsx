@@ -32,15 +32,21 @@ const emptyRow: Row = { weight: "", reps: "", duration: "" };
 export function LogForm({
   exercises,
   sets,
+  fixedDate,
+  onDone,
 }: {
   exercises: Exercise[];
   sets: SetWithExercise[];
+  fixedDate?: string;
+  onDone?: () => void;
 }) {
   const queryClient = useQueryClient();
   const [exerciseId, setExerciseId] = useState<string>("");
   const [newName, setNewName] = useState("");
   const [newCategory, setNewCategory] = useState<string>("Pit");
-  const [date, setDate] = useState(toISODate(new Date()));
+  const [ownDate, setOwnDate] = useState(toISODate(new Date()));
+  const date = fixedDate ?? ownDate;
+  const setDate = setOwnDate;
   const [rows, setRows] = useState<Row[]>([{ ...emptyRow }, { ...emptyRow }, { ...emptyRow }]);
 
   const isNew = exerciseId === "__new__";
