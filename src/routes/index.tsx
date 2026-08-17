@@ -1,17 +1,16 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
-import { Activity, CalendarDays, Dumbbell, Flame, Timer, BarChart3 } from "lucide-react";
+import { CalendarDays, Dumbbell, BarChart3 } from "lucide-react";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CalendarView } from "@/components/gym/CalendarView";
 import { Analysis } from "@/components/gym/Analysis";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
-import { fetchExercises, fetchSets, setVolume } from "@/lib/gym";
+import { fetchExercises, fetchSets } from "@/lib/gym";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -35,34 +34,6 @@ export const Route = createFileRoute("/")({
   component: GymHub,
 });
 
-function StatCard({
-  icon: Icon,
-  label,
-  value,
-  suffix,
-}: {
-  icon: typeof Flame;
-  label: string;
-  value: string | number;
-  suffix?: string;
-}) {
-  return (
-    <Card className="panel">
-      <CardContent className="flex items-center gap-4 p-4">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
-          <Icon className="h-5 w-5" />
-        </span>
-        <div className="min-w-0">
-          <p className="text-xs uppercase tracking-wide text-muted-foreground">{label}</p>
-          <p className="font-display text-2xl leading-tight">
-            {value}
-            {suffix ? <span className="ml-1 text-base text-muted-foreground">{suffix}</span> : null}
-          </p>
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
 
 function GymHub() {
   const { user, loading: authLoading } = useAuth();
