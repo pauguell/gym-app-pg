@@ -160,14 +160,10 @@ function GymHub() {
       </section>
 
       <Tabs defaultValue="calendari" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-3">
+        <TabsList className="grid w-full grid-cols-2">
           <TabsTrigger value="calendari">
             <CalendarDays className="mr-2 h-4 w-4" />
             Calendari
-          </TabsTrigger>
-          <TabsTrigger value="registrar">
-            <PlusCircle className="mr-2 h-4 w-4" />
-            Registrar
           </TabsTrigger>
           <TabsTrigger value="analisi">
             <BarChart3 className="mr-2 h-4 w-4" />
@@ -180,13 +176,7 @@ function GymHub() {
         ) : (
           <>
             <TabsContent value="calendari">
-              <CalendarView sets={sets} />
-            </TabsContent>
-            <TabsContent value="registrar">
-              <div className="grid gap-6 lg:grid-cols-2">
-                <LogForm exercises={exercises} sets={sets} />
-                <DeleteList sets={sets} />
-              </div>
+              <CalendarView sets={sets} exercises={exercises} />
             </TabsContent>
 
             <TabsContent value="analisi">
