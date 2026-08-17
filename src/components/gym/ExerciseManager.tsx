@@ -116,20 +116,33 @@ export function ExerciseManager({ exercises }: Props) {
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-6">
-        <div className="flex flex-wrap gap-2">
-          {CATEGORIES.map((c) => (
-            <Button
-              key={c}
-              size="sm"
-              variant={c === category ? "default" : "outline"}
-              onClick={() => setCategory(c)}
-            >
-              {c}
-              <Badge variant="secondary" className="ml-2">
-                {counts.get(c) ?? 0}
-              </Badge>
-            </Button>
-          ))}
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+          {CATEGORIES.map((c) => {
+            const Icon = CATEGORY_ICONS[c] ?? Dumbbell;
+            const active = c === category;
+            return (
+              <button
+                key={c}
+                type="button"
+                onClick={() => setCategory(c)}
+                aria-pressed={active}
+                className={`relative flex aspect-square flex-col items-center justify-center gap-1.5 rounded-xl border p-2 text-center transition-colors ${
+                  active
+                    ? "border-primary bg-primary/15 text-foreground"
+                    : "border-border/60 text-muted-foreground hover:border-primary/50 hover:text-foreground"
+                }`}
+              >
+                <Icon className={`h-6 w-6 ${active ? "text-primary" : ""}`} />
+                <span className="text-[11px] leading-tight">{c}</span>
+                <Badge
+                  variant="secondary"
+                  className="absolute right-1 top-1 h-5 min-w-5 justify-center px-1 text-[10px]"
+                >
+                  {counts.get(c) ?? 0}
+                </Badge>
+              </button>
+            );
+          })}
         </div>
 
         <div className="space-y-2">
