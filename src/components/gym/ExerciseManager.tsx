@@ -1,0 +1,277 @@
+import { useMemo, useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Dumbbell, MoveRight, Trash2, Plus } from "lucide-react";
+import { toast } from "sonner";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  CATEGORIES,
+  createExercise,
+  countSetsForExercise,
+  deleteExercise,
+  updateExerciseCategory,
+  type Exercise,
+} from "@/lib/gym";
+
+type Props = { exercises: Exercise[] };
+
+export function ExerciseManager({ exercises }: Props) {
+  const qc = useQueryClient();
+  const [category, setCategory] = useState<string>(CATEGORIES[0]);
+
+  const [moveTarget, setMoveTarget] = useState<Exercise | null>(null);
+  const [moveCategory, setMoveCategory] = useState<string>(CATEGORIES[0]);
+  const [deleteTarget, setDeleteTarget] = useState<Exercise | null>(null);
+  const [deleteCount, setDeleteCount] = useState<number | null>(null);
+  const [addOpen, setAddOpen] = useState(false);
+  const [newName, setNewName] = useState("");
+
+  const counts = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const e of exercises) map.set(e.category, (map.get(e.category) ?? 0) + 1);
+    return map;
+  }, [exercises]);
+
+  const list = useMemo(
+    () =>
+      exercises
+        .filter((e) => e.category === category)
+        .sort((a, b) => a.name.localeCompare(b.name)),
+    [exercises, category],
+  );
+
+  const refresh = () => {
+    qc.invalidateQueries({ queryKey: ["exercises"] });
+    qc.invalidateQueries({ queryKey: ["sets"] });
+  };
+
+  const moveMutation = useMutation({
+    mutationFn: (vars: { id: string; category: string }) =>
+      updateExerciseCategory(vars.id, vars.category),
+    onSuccess: () => {
+      toast.success("Exercici mogut");
+      setMoveTarget(null);
+      refresh();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => deleteExercise(id),
+    onSuccess: () => {
+      toast.success("Exercici eliminat");
+      setDeleteTarget(null);
+      setDeleteCount(null);
+      refresh();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const addMutation = useMutation({
+    mutationFn: (vars: { name: string; category: string }) =>
+      createExercise(vars.name, vars.category),
+    onSuccess: () => {
+      toast.success("Exercici afegit");
+      setAddOpen(false);
+      setNewName("");
+      refresh();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  async function openDelete(ex: Exercise) {
+    setDeleteTarget(ex);
+    setDeleteCount(null);
+    try {
+      setDeleteCount(await countSetsForExercise(ex.id));
+    } catch {
+      setDeleteCount(null);
+    }
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Dumbbell className="h-5 w-5 text-primary" /> Exercicis
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-6">
+        <div className="flex flex-wrap gap-2">
+          {CATEGORIES.map((c) => (
+            <Button
+              key={c}
+              size="sm"
+              variant={c === category ? "default" : "outline"}
+              onClick={() => setCategory(c)}
+            >
+              {c}
+              <Badge variant="secondary" className="ml-2">
+                {counts.get(c) ?? 0}
+              </Badge>
+            </Button>
+          ))}
+        </div>
+
+        <div className="space-y-2">
+          {list.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              Encara no hi ha exercicis en aquest grup muscular.
+            </p>
+          ) : (
+            list.map((ex) => (
+              <div
+                key={ex.id}
+                className="flex items-center justify-between gap-3 rounded-lg border border-border/60 px-3 py-2"
+              >
+                <span className="truncate">{ex.name}</span>
+                <div className="flex shrink-0 gap-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      setMoveTarget(ex);
+                      setMoveCategory(ex.category);
+                    }}
+                  >
+                    <MoveRight className="h-4 w-4 sm:mr-1" />
+                    <span className="hidden sm:inline">Moure</span>
+                  </Button>
+                  <Button size="sm" variant="ghost" onClick={() => openDelete(ex)}>
+                    <Trash2 className="h-4 w-4 text-destructive" />
+                  </Button>
+                </div>
+              </div>
+            ))
+          )}
+
+          <Button className="w-full" variant="secondary" onClick={() => setAddOpen(true)}>
+            <Plus className="mr-2 h-4 w-4" /> Afegir exercici nou
+          </Button>
+        </div>
+      </CardContent>
+
+      {/* Moure */}
+      <Dialog open={!!moveTarget} onOpenChange={(o) => !o && setMoveTarget(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Moure exercici</DialogTitle>
+            <DialogDescription>
+              Tria el nou grup muscular per «{moveTarget?.name}».
+            </DialogDescription>
+          </DialogHeader>
+          <Select value={moveCategory} onValueChange={setMoveCategory}>
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {CATEGORIES.map((c) => (
+                <SelectItem key={c} value={c}>
+                  {c}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setMoveTarget(null)}>
+              Cancel·lar
+            </Button>
+            <Button
+              disabled={moveMutation.isPending || moveCategory === moveTarget?.category}
+              onClick={() =>
+                moveTarget &&
+                moveMutation.mutate({ id: moveTarget.id, category: moveCategory })
+              }
+            >
+              Confirmar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Eliminar */}
+      <Dialog
+        open={!!deleteTarget}
+        onOpenChange={(o) => {
+          if (!o) {
+            setDeleteTarget(null);
+            setDeleteCount(null);
+          }
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Eliminar exercici</DialogTitle>
+            <DialogDescription>
+              Segur que vols eliminar «{deleteTarget?.name}»?
+              {deleteCount != null && deleteCount > 0
+                ? ` També s'esborraran ${deleteCount} sèries registrades.`
+                : ""}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDeleteTarget(null)}>
+              Cancel·lar
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={deleteMutation.isPending}
+              onClick={() => deleteTarget && deleteMutation.mutate(deleteTarget.id)}
+            >
+              Eliminar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Afegir */}
+      <Dialog open={addOpen} onOpenChange={setAddOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Afegir exercici</DialogTitle>
+            <DialogDescription>Es crearà dins del grup «{category}».</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2">
+            <Label htmlFor="new-exercise">Nom de l'exercici</Label>
+            <Input
+              id="new-exercise"
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+              placeholder="Press banca inclinat"
+            />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setAddOpen(false)}>
+              Cancel·lar
+            </Button>
+            <Button
+              disabled={addMutation.isPending || !newName.trim()}
+              onClick={() => addMutation.mutate({ name: newName, category })}
+            >
+              Afegir
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </Card>
+  );
+}

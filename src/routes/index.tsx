@@ -7,6 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CalendarView } from "@/components/gym/CalendarView";
 import { Analysis } from "@/components/gym/Analysis";
+import { ExerciseManager } from "@/components/gym/ExerciseManager";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -105,7 +106,7 @@ function GymHub() {
 
       <Tabs defaultValue="calendari" className="space-y-6">
 
-        <TabsList className="grid w-full grid-cols-2">
+        <TabsList className="grid w-full grid-cols-3">
           <TabsTrigger value="calendari">
             <CalendarDays className="mr-2 h-4 w-4" />
             Calendari
@@ -113,6 +114,10 @@ function GymHub() {
           <TabsTrigger value="analisi">
             <BarChart3 className="mr-2 h-4 w-4" />
             Anàlisi
+          </TabsTrigger>
+          <TabsTrigger value="exercicis">
+            <Dumbbell className="mr-2 h-4 w-4" />
+            Exercicis
           </TabsTrigger>
         </TabsList>
 
@@ -126,6 +131,10 @@ function GymHub() {
 
             <TabsContent value="analisi">
               <Analysis sets={sets} exercises={exercises} />
+            </TabsContent>
+
+            <TabsContent value="exercicis">
+              <ExerciseManager exercises={exercises} />
             </TabsContent>
           </>
         )}
