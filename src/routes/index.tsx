@@ -1,13 +1,11 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
-import { Activity, CalendarDays, Dumbbell, Flame, Timer, BarChart3, PlusCircle } from "lucide-react";
+import { Activity, CalendarDays, Dumbbell, Flame, Timer, BarChart3 } from "lucide-react";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { LogForm } from "@/components/gym/LogForm";
-import { DeleteList } from "@/components/gym/DeleteList";
 import { CalendarView } from "@/components/gym/CalendarView";
 import { Analysis } from "@/components/gym/Analysis";
 import { Button } from "@/components/ui/button";
