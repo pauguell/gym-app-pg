@@ -151,7 +151,7 @@ export function ExerciseManager({ exercises }: Props) {
                 type="button"
                 onClick={() => setCategory(c)}
                 aria-pressed={active}
-                className={`relative flex aspect-square flex-col items-center justify-center gap-1.5 rounded-xl border p-2 text-center transition-colors ${
+                className={`relative mx-auto flex aspect-square w-full max-w-[110px] flex-col items-center justify-center gap-1.5 rounded-xl border p-2 text-center transition-colors ${
                   active
                     ? "border-primary bg-primary/15 text-foreground"
                     : "border-border/60 text-muted-foreground hover:border-primary/50 hover:text-foreground"
