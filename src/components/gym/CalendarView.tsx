@@ -306,11 +306,30 @@ export function CalendarView({
           </div>
         </CardHeader>
         <CardContent>
+          <div className="mb-4 grid grid-cols-3 gap-2">
+            <div className="flex flex-col items-center justify-center rounded-lg border border-border bg-background/40 p-2 text-center">
+              <CalendarDays className="mb-1 h-4 w-4 text-primary" />
+              <p className="font-display text-xl leading-none">{monthDays}</p>
+              <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Dies entrenats</p>
+            </div>
+            <div className="flex flex-col items-center justify-center rounded-lg border border-border bg-background/40 p-2 text-center">
+              <Dumbbell className="mb-1 h-4 w-4 text-primary" />
+              <p className="font-display text-xl leading-none">{monthExercises}</p>
+              <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Exercicis totals</p>
+            </div>
+            <div className="flex flex-col items-center justify-center rounded-lg border border-border bg-background/40 p-2 text-center">
+              <Activity className="mb-1 h-4 w-4 text-primary" />
+              <p className="font-display text-xl leading-none">{monthSeries}</p>
+              <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Sèries totals</p>
+            </div>
+          </div>
+
           <div className="grid grid-cols-7 gap-2 text-center text-xs uppercase text-muted-foreground">
             {WEEKDAYS.map((d) => (
               <span key={d}>{d}</span>
             ))}
           </div>
+
           <div className="mt-2 grid grid-cols-7 gap-2">
             {cells.map((iso, i) => {
               if (!iso) return <span key={`e${i}`} />;
