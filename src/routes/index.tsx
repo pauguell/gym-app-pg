@@ -105,8 +105,6 @@ function GymHub() {
 
       <Tabs defaultValue="calendari" className="space-y-6">
 
-
-      <Tabs defaultValue="calendari" className="space-y-6">
         <TabsList className="grid w-full grid-cols-2">
           <TabsTrigger value="calendari">
             <CalendarDays className="mr-2 h-4 w-4" />
