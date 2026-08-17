@@ -173,7 +173,7 @@ export function CalendarView({
             </div>
           ) : null}
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-5">
           {dayySets.length === 0 ? (
             <div className="flex flex-col items-center gap-3 py-12 text-center text-muted-foreground">
               <Moon className="h-10 w-10" />
@@ -194,16 +194,44 @@ export function CalendarView({
                     {list.map((s) => (
                       <div
                         key={s.id}
-                        className="flex items-center justify-between rounded-lg bg-secondary/60 px-3 py-2 text-sm"
+                        className="flex items-center justify-between gap-2 rounded-lg bg-secondary/60 px-3 py-2 text-sm"
                       >
                         <span className="text-muted-foreground">Sèrie {s.set_number}</span>
-                        <span className="font-medium">{describeSet(s)}</span>
+                        <span className="ml-auto font-medium">{describeSet(s)}</span>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-7 w-7 shrink-0"
+                          aria-label={`Eliminar sèrie ${s.set_number} de ${name}`}
+                          disabled={removeMutation.isPending}
+                          onClick={() => removeMutation.mutate(s.id)}
+                        >
+                          <Trash2 className="h-4 w-4 text-destructive" />
+                        </Button>
                       </div>
                     ))}
                   </div>
                 </li>
               ))}
             </ul>
+          )}
+
+          {showForm ? (
+            <div className="space-y-3">
+              <LogForm
+                exercises={exercises}
+                sets={sets}
+                fixedDate={selected}
+                onDone={() => setShowForm(false)}
+              />
+              <Button variant="ghost" className="w-full" onClick={() => setShowForm(false)}>
+                <X className="mr-2 h-4 w-4" /> Cancel·lar
+              </Button>
+            </div>
+          ) : (
+            <Button className="w-full" size="lg" onClick={() => setShowForm(true)}>
+              <PlusCircle className="mr-2 h-4 w-4" /> Registrar exercici / sèries
+            </Button>
           )}
         </CardContent>
       </Card>
