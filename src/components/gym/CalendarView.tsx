@@ -258,9 +258,6 @@ export function CalendarView({
   const monthExercises = useMemo(() => new Set(monthSets.map((s) => s.exercise_id)).size, [monthSets]);
   const monthSeries = monthSets.length;
 
-  const year = cursor.getFullYear();
-
-  const month = cursor.getMonth();
   const firstDay = new Date(year, month, 1);
   const offset = (firstDay.getDay() + 6) % 7; // dilluns primer
   const daysInMonth = new Date(year, month + 1, 0).getDate();
