@@ -44,11 +44,7 @@ export function LogForm({
   const [ownDate, setOwnDate] = useState(toISODate(new Date()));
   const date = fixedDate ?? ownDate;
   const setDate = setOwnDate;
-  const [rows, setRows] = useState<Row[]>([
-    { ...emptyRow },
-    { ...emptyRow },
-    { ...emptyRow },
-  ]);
+  const [rows, setRows] = useState<Row[]>([{ ...emptyRow }]);
 
   const selectedExercise = useMemo(
     () => exercises.find((e) => e.id === exerciseId) ?? null,
