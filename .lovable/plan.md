@@ -8,6 +8,11 @@ A `src/routes/index.tsx`, quan no hi ha usuari, ara es mostra una pàgina amb el
 
 Canvi: substituir aquest bloc per una redirecció automàtica a `/auth`. Així, qui entri sense sessió veurà directament el formulari d'accés. Mentre es comprova la sessió es manté l'skeleton actual (evita parpelleigs).
 
+## 2. Treure l'opció de Google
+A `src/routes/auth.tsx` hi ha el botó "Continuar amb Google". S'eliminarà aquest botó i el separador "o" que hi ha sota, deixant només les pestanyes d'inici de sessió i creació de compte per correu.
+
+Canvi: eliminar el botó de Google, el separador i la importació del mòdul `lovable` si ja no es fa servir enlloc més de la pàgina.
+
 ## Fitxers afectats
 - `src/routes/index.tsx` — redirecció a `/auth` quan no hi ha sessió; eliminar el bloc de la pantalla intermèdia.
 
