@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { CalendarView } from "@/components/gym/CalendarView";
 import { Analysis } from "@/components/gym/Analysis";
 import { ExerciseManager } from "@/components/gym/ExerciseManager";
+import { UserNameBadge } from "@/components/gym/UserNameBadge";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/app-client";
