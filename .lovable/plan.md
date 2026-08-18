@@ -15,8 +15,10 @@ Canvi: eliminar el botó de Google, el separador i la importació del mòdul `lo
 
 ## Fitxers afectats
 - `src/routes/index.tsx` — redirecció a `/auth` quan no hi ha sessió; eliminar el bloc de la pantalla intermèdia.
+- `src/routes/auth.tsx` — eliminar el botó "Continuar amb Google" i el separador.
 
 ## Comprovació
 - Sense sessió → l'app va directa a "Accedeix al teu compte".
 - Tancar sessió → torna directament a la pantalla d'accés.
 - Login amb correu → segueix funcionant igual.
+- El botó de Google i el separador "o" ja no apareixen.
