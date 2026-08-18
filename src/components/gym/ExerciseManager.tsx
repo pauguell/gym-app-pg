@@ -115,11 +115,19 @@ export function ExerciseManager({ exercises }: Props) {
   });
 
   const renameMutation = useMutation({
-    mutationFn: (vars: { id: string; name: string }) => renameExercise(vars.id, vars.name),
+    mutationFn: async (vars: {
+      id: string;
+      name: string;
+      exerciseType: ExerciseType;
+    }) => {
+      await renameExercise(vars.id, vars.name);
+      await updateExerciseType(vars.id, vars.exerciseType);
+    },
     onSuccess: () => {
-      toast.success("Nom actualitzat");
+      toast.success("Exercici actualitzat");
       setRenameTarget(null);
       setRenameName("");
+      setRenameType("strength");
       refresh();
     },
     onError: (e: Error) => toast.error(e.message),
@@ -188,14 +196,15 @@ export function ExerciseManager({ exercises }: Props) {
                   <Button
                     size="sm"
                     variant="outline"
-                    aria-label="Reanomenar exercici"
+                    aria-label="Editar exercici"
                     onClick={() => {
                       setRenameTarget(ex);
                       setRenameName(ex.name);
+                      setRenameType(ex.exercise_type ?? "strength");
                     }}
                   >
                     <Pencil className="h-4 w-4 sm:mr-1" />
-                    <span className="hidden sm:inline">Reanomenar</span>
+                    <span className="hidden sm:inline">Editar</span>
                   </Button>
                   <Button
                     size="sm"
