@@ -21,5 +21,5 @@ Canviar `src/routes/index.tsx` perquè el text superior no estigui escrit a mà,
 2. Iniciar sessió amb Google/OAuth → ha de mostrar el nom complet si el proveïdor el facilita.
 
 ## Canvis que NO s'han de fer
-- No cal modificar la base de dades ni afegir una taula de perfils; la informació ja ve de l'objecte `User` de Supabase Auth.
+- No cal modificar la base de dades ni afegir una taula de perfils: el nom es desa a `user_metadata` de Supabase Auth. A més, l'usuari podrà editar el seu nom des de dins l'app (clicant el nom a la capçalera s'obre un petit diàleg per canviar-lo), i es desa amb `supabase.auth.updateUser({ data: { name } })`. Funciona igual tant si ha entrat amb email com amb Google/OAuth; si l'esborra, es torna a mostrar el correu.
 - No cal canviar la resta de la capçalera ni els pestanyes.
