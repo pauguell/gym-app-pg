@@ -282,19 +282,10 @@ export function LogForm({
             )}
 
             <div className="space-y-3">
-              {/* Desktop header */}
-              <div className="hidden grid-cols-[2.5rem_1fr_1fr_1fr_2.5rem] gap-3 text-xs uppercase tracking-wide text-muted-foreground sm:grid">
-                <span>#</span>
-                <span>Pes (kg)</span>
-                <span>Reps</span>
-                <span>Durada (min)</span>
-                <span />
-              </div>
-
               {rows.map((row, i) => (
                 <div
                   key={i}
-                  className="relative rounded-xl border border-border/60 bg-secondary/20 p-3 sm:grid sm:grid-cols-[2.5rem_1fr_1fr_1fr_2.5rem] sm:items-center sm:gap-3 sm:border-0 sm:bg-transparent sm:p-0"
+                  className="relative rounded-xl border border-border/60 bg-secondary/20 p-3 sm:flex sm:items-center sm:gap-3 sm:border-0 sm:bg-transparent sm:p-0"
                 >
                   {/* Mobile header: number + delete */}
                   <div className="mb-3 flex items-center justify-between sm:mb-0 sm:hidden">
@@ -317,79 +308,91 @@ export function LogForm({
                   </div>
 
                   {/* Desktop number */}
-                  <span className="hidden h-9 w-9 items-center justify-center rounded-full bg-primary/15 text-sm font-semibold text-primary sm:flex">
+                  <span className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/15 text-sm font-semibold text-primary sm:flex">
                     {i + 1}
                   </span>
 
                   {/* Mobile fields */}
                   <div className="grid grid-cols-2 gap-3 sm:hidden">
-                    <div className="space-y-1">
-                      <Label htmlFor={`weight-${i}`} className="text-[11px] text-muted-foreground">
-                        Pes (kg)
-                      </Label>
-                      <Input
-                        id={`weight-${i}`}
-                        inputMode="decimal"
-                        placeholder="0"
-                        value={row.weight}
-                        onChange={(e) => updateRow(i, "weight", e.target.value)}
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <Label htmlFor={`reps-${i}`} className="text-[11px] text-muted-foreground">
-                        Reps
-                      </Label>
-                      <Input
-                        id={`reps-${i}`}
-                        inputMode="numeric"
-                        placeholder="0"
-                        value={row.reps}
-                        onChange={(e) => updateRow(i, "reps", e.target.value)}
-                      />
-                    </div>
-                    <div className="col-span-2 space-y-1">
-                      <Label htmlFor={`duration-${i}`} className="text-[11px] text-muted-foreground">
-                        Durada (min)
-                      </Label>
-                      <Input
-                        id={`duration-${i}`}
-                        inputMode="decimal"
-                        placeholder="0"
-                        value={row.duration}
-                        onChange={(e) => updateRow(i, "duration", e.target.value)}
-                      />
-                    </div>
+                    {fields.weight && (
+                      <div className="space-y-1">
+                        <Label htmlFor={`weight-${i}`} className="text-[11px] text-muted-foreground">
+                          Pes (kg)
+                        </Label>
+                        <Input
+                          id={`weight-${i}`}
+                          inputMode="decimal"
+                          placeholder="0"
+                          value={row.weight}
+                          onChange={(e) => updateRow(i, "weight", e.target.value)}
+                        />
+                      </div>
+                    )}
+                    {fields.reps && (
+                      <div className={fields.weight ? "space-y-1" : "col-span-2 space-y-1"}>
+                        <Label htmlFor={`reps-${i}`} className="text-[11px] text-muted-foreground">
+                          Reps
+                        </Label>
+                        <Input
+                          id={`reps-${i}`}
+                          inputMode="numeric"
+                          placeholder="0"
+                          value={row.reps}
+                          onChange={(e) => updateRow(i, "reps", e.target.value)}
+                        />
+                      </div>
+                    )}
+                    {fields.duration && (
+                      <div className="col-span-2 space-y-1">
+                        <Label htmlFor={`duration-${i}`} className="text-[11px] text-muted-foreground">
+                          Durada (min)
+                        </Label>
+                        <Input
+                          id={`duration-${i}`}
+                          inputMode="decimal"
+                          placeholder="0"
+                          value={row.duration}
+                          onChange={(e) => updateRow(i, "duration", e.target.value)}
+                        />
+                      </div>
+                    )}
                   </div>
 
                   {/* Desktop fields */}
-                  <Input
-                    className="hidden sm:block"
-                    inputMode="decimal"
-                    placeholder="kg"
-                    value={row.weight}
-                    onChange={(e) => updateRow(i, "weight", e.target.value)}
-                  />
-                  <Input
-                    className="hidden sm:block"
-                    inputMode="numeric"
-                    placeholder="reps"
-                    value={row.reps}
-                    onChange={(e) => updateRow(i, "reps", e.target.value)}
-                  />
-                  <Input
-                    className="hidden sm:block"
-                    inputMode="decimal"
-                    placeholder="min"
-                    value={row.duration}
-                    onChange={(e) => updateRow(i, "duration", e.target.value)}
-                  />
+                  {fields.weight && (
+                    <Input
+                      className="hidden flex-1 sm:block"
+                      inputMode="decimal"
+                      placeholder="kg"
+                      value={row.weight}
+                      onChange={(e) => updateRow(i, "weight", e.target.value)}
+                    />
+                  )}
+                  {fields.reps && (
+                    <Input
+                      className="hidden flex-1 sm:block"
+                      inputMode="numeric"
+                      placeholder="reps"
+                      value={row.reps}
+                      onChange={(e) => updateRow(i, "reps", e.target.value)}
+                    />
+                  )}
+                  {fields.duration && (
+                    <Input
+                      className="hidden flex-1 sm:block"
+                      inputMode="decimal"
+                      placeholder="min"
+                      value={row.duration}
+                      onChange={(e) => updateRow(i, "duration", e.target.value)}
+                    />
+                  )}
 
                   {/* Desktop delete */}
                   <Button
                     type="button"
                     variant="ghost"
                     size="icon"
-                    className="hidden sm:flex"
+                    className="hidden shrink-0 sm:flex"
                     aria-label={`Eliminar sèrie ${i + 1}`}
                     onClick={() => setRows((prev) => prev.filter((_, idx) => idx !== i))}
                   >
@@ -397,6 +400,7 @@ export function LogForm({
                   </Button>
                 </div>
               ))}
+
 
               <Button
                 type="button"
