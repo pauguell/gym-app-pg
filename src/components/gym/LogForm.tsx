@@ -95,6 +95,7 @@ export function LogForm({
     setExerciseId("");
     setIsNew(false);
     setNewName("");
+    setNewType("strength");
     setRows([{ ...emptyRow }]);
   };
 
@@ -102,20 +103,21 @@ export function LogForm({
     mutationFn: async () => {
       const parsed = rows
         .map((r) => ({
-          weight_kg: r.weight === "" ? null : Number(r.weight),
-          reps: r.reps === "" ? null : Number(r.reps),
-          duration_min: r.duration === "" ? null : Number(r.duration),
+          weight_kg: fields.weight && r.weight !== "" ? Number(r.weight) : null,
+          reps: fields.reps && r.reps !== "" ? Number(r.reps) : null,
+          duration_min: fields.duration && r.duration !== "" ? Number(r.duration) : null,
         }))
         .filter((r) => r.weight_kg !== null || r.reps !== null || r.duration_min !== null);
 
-      if (parsed.length === 0) throw new Error("Afegeix com a mínim una sèrie amb dades.");
+      if (parsed.length === 0) throw new Error(missingFieldsMessage(activeType));
 
       let id = exerciseId;
       if (isNew) {
         if (!newName.trim()) throw new Error("Escriu el nom del nou exercici.");
-        id = await ensureExercise(newName, category ?? "Altres");
+        id = await ensureExercise(newName, category ?? "Altres", newType);
       }
       if (!id) throw new Error("Selecciona un exercici.");
+
 
       await addSets({ exerciseId: id, performedOn: date, sets: parsed });
     },
