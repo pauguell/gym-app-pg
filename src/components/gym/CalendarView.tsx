@@ -172,33 +172,39 @@ function DayExerciseCard({
                 <span className="text-sm font-medium text-muted-foreground">Editant sèrie {s.set_number}</span>
               </div>
               <div className="grid gap-2 sm:grid-cols-3">
-                <div className="space-y-1">
-                  <Label className="text-xs">Pes (kg)</Label>
-                  <Input
-                    inputMode="decimal"
-                    placeholder="kg"
-                    value={editRow.weight}
-                    onChange={(e) => setEditRow((r) => ({ ...r, weight: e.target.value }))}
-                  />
-                </div>
-                <div className="space-y-1">
-                  <Label className="text-xs">Reps</Label>
-                  <Input
-                    inputMode="numeric"
-                    placeholder="reps"
-                    value={editRow.reps}
-                    onChange={(e) => setEditRow((r) => ({ ...r, reps: e.target.value }))}
-                  />
-                </div>
-                <div className="space-y-1">
-                  <Label className="text-xs">Durada (min)</Label>
-                  <Input
-                    inputMode="decimal"
-                    placeholder="min"
-                    value={editRow.duration}
-                    onChange={(e) => setEditRow((r) => ({ ...r, duration: e.target.value }))}
-                  />
-                </div>
+                {fields.weight && (
+                  <div className="space-y-1">
+                    <Label className="text-xs">Pes (kg)</Label>
+                    <Input
+                      inputMode="decimal"
+                      placeholder="kg"
+                      value={editRow.weight}
+                      onChange={(e) => setEditRow((r) => ({ ...r, weight: e.target.value }))}
+                    />
+                  </div>
+                )}
+                {fields.reps && (
+                  <div className="space-y-1">
+                    <Label className="text-xs">Reps</Label>
+                    <Input
+                      inputMode="numeric"
+                      placeholder="reps"
+                      value={editRow.reps}
+                      onChange={(e) => setEditRow((r) => ({ ...r, reps: e.target.value }))}
+                    />
+                  </div>
+                )}
+                {fields.duration && (
+                  <div className="space-y-1">
+                    <Label className="text-xs">Durada (min)</Label>
+                    <Input
+                      inputMode="decimal"
+                      placeholder="min"
+                      value={editRow.duration}
+                      onChange={(e) => setEditRow((r) => ({ ...r, duration: e.target.value }))}
+                    />
+                  </div>
+                )}
               </div>
               <div className="flex gap-2">
                 <Button
