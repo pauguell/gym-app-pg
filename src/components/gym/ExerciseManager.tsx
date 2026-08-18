@@ -25,14 +25,23 @@ import {
 } from "@/components/ui/select";
 import {
   CATEGORIES,
+  EXERCISE_TYPES,
   createExercise,
   countSetsForExercise,
   deleteExercise,
   renameExercise,
   updateExerciseCategory,
+  updateExerciseType,
   type Exercise,
+  type ExerciseType,
 } from "@/lib/gym";
 import { CATEGORY_ICONS } from "@/components/gym/category-icons";
+
+const TYPE_LABELS: Record<ExerciseType, string> = {
+  strength: "Força",
+  cardio: "Cardio",
+  isometric: "Isomètric",
+};
 
 type Props = { exercises: Exercise[] };
 
@@ -46,8 +55,10 @@ export function ExerciseManager({ exercises }: Props) {
   const [deleteCount, setDeleteCount] = useState<number | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [newName, setNewName] = useState("");
+  const [newType, setNewType] = useState<ExerciseType>("strength");
   const [renameTarget, setRenameTarget] = useState<Exercise | null>(null);
   const [renameName, setRenameName] = useState("");
+  const [renameType, setRenameType] = useState<ExerciseType>("strength");
 
   const counts = useMemo(() => {
     const map = new Map<string, number>();
@@ -91,23 +102,32 @@ export function ExerciseManager({ exercises }: Props) {
   });
 
   const addMutation = useMutation({
-    mutationFn: (vars: { name: string; category: string }) =>
-      createExercise(vars.name, vars.category),
+    mutationFn: (vars: { name: string; category: string; exerciseType: ExerciseType }) =>
+      createExercise(vars.name, vars.category, vars.exerciseType),
     onSuccess: () => {
       toast.success("Exercici afegit");
       setAddOpen(false);
       setNewName("");
+      setNewType("strength");
       refresh();
     },
     onError: (e: Error) => toast.error(e.message),
   });
 
   const renameMutation = useMutation({
-    mutationFn: (vars: { id: string; name: string }) => renameExercise(vars.id, vars.name),
+    mutationFn: async (vars: {
+      id: string;
+      name: string;
+      exerciseType: ExerciseType;
+    }) => {
+      await renameExercise(vars.id, vars.name);
+      await updateExerciseType(vars.id, vars.exerciseType);
+    },
     onSuccess: () => {
-      toast.success("Nom actualitzat");
+      toast.success("Exercici actualitzat");
       setRenameTarget(null);
       setRenameName("");
+      setRenameType("strength");
       refresh();
     },
     onError: (e: Error) => toast.error(e.message),
@@ -176,14 +196,15 @@ export function ExerciseManager({ exercises }: Props) {
                   <Button
                     size="sm"
                     variant="outline"
-                    aria-label="Reanomenar exercici"
+                    aria-label="Editar exercici"
                     onClick={() => {
                       setRenameTarget(ex);
                       setRenameName(ex.name);
+                      setRenameType(ex.exercise_type ?? "strength");
                     }}
                   >
                     <Pencil className="h-4 w-4 sm:mr-1" />
-                    <span className="hidden sm:inline">Reanomenar</span>
+                    <span className="hidden sm:inline">Editar</span>
                   </Button>
                   <Button
                     size="sm"
@@ -283,7 +304,7 @@ export function ExerciseManager({ exercises }: Props) {
         </DialogContent>
       </Dialog>
 
-      {/* Reanomenar */}
+      {/* Editar */}
       <Dialog
         open={!!renameTarget}
         onOpenChange={(o) => {
@@ -292,18 +313,35 @@ export function ExerciseManager({ exercises }: Props) {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Reanomenar exercici</DialogTitle>
+            <DialogTitle>Editar exercici</DialogTitle>
             <DialogDescription>
-              Els registres de sèries es conserven; només canvia el nom.
+              Els registres de sèries es conserven; només canvia el nom o el tipus.
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-2">
-            <Label htmlFor="rename-exercise">Nom de l'exercici</Label>
-            <Input
-              id="rename-exercise"
-              value={renameName}
-              onChange={(e) => setRenameName(e.target.value)}
-            />
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="rename-exercise">Nom de l'exercici</Label>
+              <Input
+                id="rename-exercise"
+                value={renameName}
+                onChange={(e) => setRenameName(e.target.value)}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="rename-type">Tipus d'exercici</Label>
+              <Select value={renameType} onValueChange={(v) => setRenameType(v as ExerciseType)}>
+                <SelectTrigger id="rename-type">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {EXERCISE_TYPES.map((t) => (
+                    <SelectItem key={t} value={t}>
+                      {TYPE_LABELS[t]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setRenameTarget(null)}>
@@ -313,11 +351,16 @@ export function ExerciseManager({ exercises }: Props) {
               disabled={
                 renameMutation.isPending ||
                 !renameName.trim() ||
-                renameName.trim() === renameTarget?.name
+                (renameName.trim() === renameTarget?.name &&
+                  renameType === renameTarget?.exercise_type)
               }
               onClick={() =>
                 renameTarget &&
-                renameMutation.mutate({ id: renameTarget.id, name: renameName })
+                renameMutation.mutate({
+                  id: renameTarget.id,
+                  name: renameName,
+                  exerciseType: renameType,
+                })
               }
             >
               Desar
@@ -333,14 +376,31 @@ export function ExerciseManager({ exercises }: Props) {
             <DialogTitle>Afegir exercici</DialogTitle>
             <DialogDescription>Es crearà dins del grup «{category}».</DialogDescription>
           </DialogHeader>
-          <div className="space-y-2">
-            <Label htmlFor="new-exercise">Nom de l'exercici</Label>
-            <Input
-              id="new-exercise"
-              value={newName}
-              onChange={(e) => setNewName(e.target.value)}
-              placeholder="Press banca inclinat"
-            />
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="new-exercise">Nom de l'exercici</Label>
+              <Input
+                id="new-exercise"
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+                placeholder="Press banca inclinat"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="new-type">Tipus d'exercici</Label>
+              <Select value={newType} onValueChange={(v) => setNewType(v as ExerciseType)}>
+                <SelectTrigger id="new-type">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {EXERCISE_TYPES.map((t) => (
+                    <SelectItem key={t} value={t}>
+                      {TYPE_LABELS[t]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setAddOpen(false)}>
@@ -348,7 +408,7 @@ export function ExerciseManager({ exercises }: Props) {
             </Button>
             <Button
               disabled={addMutation.isPending || !newName.trim()}
-              onClick={() => addMutation.mutate({ name: newName, category })}
+              onClick={() => addMutation.mutate({ name: newName, category, exerciseType: newType })}
             >
               Afegir
             </Button>
