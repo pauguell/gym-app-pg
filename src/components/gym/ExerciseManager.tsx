@@ -283,6 +283,49 @@ export function ExerciseManager({ exercises }: Props) {
         </DialogContent>
       </Dialog>
 
+      {/* Reanomenar */}
+      <Dialog
+        open={!!renameTarget}
+        onOpenChange={(o) => {
+          if (!o) setRenameTarget(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Reanomenar exercici</DialogTitle>
+            <DialogDescription>
+              Els registres de sèries es conserven; només canvia el nom.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2">
+            <Label htmlFor="rename-exercise">Nom de l'exercici</Label>
+            <Input
+              id="rename-exercise"
+              value={renameName}
+              onChange={(e) => setRenameName(e.target.value)}
+            />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setRenameTarget(null)}>
+              Cancel·lar
+            </Button>
+            <Button
+              disabled={
+                renameMutation.isPending ||
+                !renameName.trim() ||
+                renameName.trim() === renameTarget?.name
+              }
+              onClick={() =>
+                renameTarget &&
+                renameMutation.mutate({ id: renameTarget.id, name: renameName })
+              }
+            >
+              Desar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       {/* Afegir */}
       <Dialog open={addOpen} onOpenChange={setAddOpen}>
         <DialogContent>
