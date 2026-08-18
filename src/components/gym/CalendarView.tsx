@@ -58,6 +58,8 @@ function DayExerciseCard({
   const queryClient = useQueryClient();
   const [showForm, setShowForm] = useState(false);
   const [row, setRow] = useState<Row>({ ...emptyRow });
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editRow, setEditRow] = useState<Row>({ ...emptyRow });
 
   const last = list[list.length - 1];
   const exerciseId = last?.exercise_id ?? "";
@@ -100,6 +102,28 @@ function DayExerciseCard({
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const updateMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const parsed = {
+        weight_kg: editRow.weight === "" ? null : Number(editRow.weight),
+        reps: editRow.reps === "" ? null : Number(editRow.reps),
+        duration_min: editRow.duration === "" ? null : Number(editRow.duration),
+      };
+      if (parsed.weight_kg === null && parsed.reps === null && parsed.duration_min === null) {
+        throw new Error("Afegeix com a mínim pes, reps o durada.");
+      }
+      await updateSet(id, parsed);
+    },
+    onSuccess: () => {
+      toast.success("Sèrie actualitzada");
+      setEditingId(null);
+      setEditRow({ ...emptyRow });
+      queryClient.invalidateQueries();
+      onChanged();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
   const openForm = () => {
     setRow({
       weight: last?.weight_kg?.toString() ?? "",
@@ -107,6 +131,20 @@ function DayExerciseCard({
       duration: last?.duration_min?.toString() ?? "",
     });
     setShowForm(true);
+  };
+
+  const startEdit = (s: SetWithExercise) => {
+    setEditingId(s.id);
+    setEditRow({
+      weight: s.weight_kg?.toString() ?? "",
+      reps: s.reps?.toString() ?? "",
+      duration: s.duration_min?.toString() ?? "",
+    });
+  };
+
+  const cancelEdit = () => {
+    setEditingId(null);
+    setEditRow({ ...emptyRow });
   };
 
   return (
@@ -120,24 +158,89 @@ function DayExerciseCard({
       </div>
 
       <div className="grid gap-2 sm:grid-cols-2">
-        {list.map((s) => (
-          <div
-            key={s.id}
-            className="flex items-center justify-between gap-2 rounded-lg bg-secondary/60 px-3 py-2 text-sm"
-          >
-            <span className="text-muted-foreground">Sèrie {s.set_number}</span>
-            <span className="ml-auto font-medium">{describeSet(s)}</span>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-7 w-7 shrink-0"
-              aria-label={`Eliminar sèrie ${s.set_number} de ${name}`}
-              onClick={() => onDelete(s.id)}
+        {list.map((s) =>
+          editingId === s.id ? (
+            <div
+              key={s.id}
+              className="col-span-full grid gap-3 rounded-lg border border-border bg-background/60 p-3 sm:col-span-2"
             >
-              <Trash2 className="h-4 w-4 text-destructive" />
-            </Button>
-          </div>
-        ))}
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-medium text-muted-foreground">Editant sèrie {s.set_number}</span>
+              </div>
+              <div className="grid gap-2 sm:grid-cols-3">
+                <div className="space-y-1">
+                  <Label className="text-xs">Pes (kg)</Label>
+                  <Input
+                    inputMode="decimal"
+                    placeholder="kg"
+                    value={editRow.weight}
+                    onChange={(e) => setEditRow((r) => ({ ...r, weight: e.target.value }))}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs">Reps</Label>
+                  <Input
+                    inputMode="numeric"
+                    placeholder="reps"
+                    value={editRow.reps}
+                    onChange={(e) => setEditRow((r) => ({ ...r, reps: e.target.value }))}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs">Durada (min)</Label>
+                  <Input
+                    inputMode="decimal"
+                    placeholder="min"
+                    value={editRow.duration}
+                    onChange={(e) => setEditRow((r) => ({ ...r, duration: e.target.value }))}
+                  />
+                </div>
+              </div>
+              <div className="flex gap-2">
+                <Button
+                  className="flex-1"
+                  size="sm"
+                  disabled={updateMutation.isPending}
+                  onClick={() => updateMutation.mutate(s.id)}
+                >
+                  <Save className="mr-2 h-4 w-4" />
+                  Guardar
+                </Button>
+                <Button variant="ghost" size="sm" onClick={cancelEdit}>
+                  Cancel·lar
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <div
+              key={s.id}
+              className="flex items-center justify-between gap-2 rounded-lg bg-secondary/60 px-3 py-2 text-sm"
+            >
+              <span className="text-muted-foreground">Sèrie {s.set_number}</span>
+              <span className="ml-auto font-medium">{describeSet(s)}</span>
+              <div className="flex shrink-0 items-center">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7"
+                  aria-label={`Editar sèrie ${s.set_number} de ${name}`}
+                  onClick={() => startEdit(s)}
+                >
+                  <Pencil className="h-4 w-4 text-primary" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7"
+                  aria-label={`Eliminar sèrie ${s.set_number} de ${name}`}
+                  onClick={() => onDelete(s.id)}
+                >
+                  <Trash2 className="h-4 w-4 text-destructive" />
+                </Button>
+              </div>
+            </div>
+          ),
+        )}
       </div>
 
       <div className="mt-3 grid grid-cols-2 gap-2">
