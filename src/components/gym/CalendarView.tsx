@@ -66,13 +66,15 @@ function DayExerciseCard({
   const last = list[list.length - 1];
   const exerciseId = last?.exercise_id ?? "";
   const nextNumber = Math.max(...list.map((s) => s.set_number), 0) + 1;
+  const exerciseType = list[0]?.exercise?.exercise_type ?? "strength";
+  const fields = fieldsForType(exerciseType);
 
   const repeatMutation = useMutation({
     mutationFn: () =>
       addSet(exerciseId, performedOn, nextNumber, {
-        weight_kg: last?.weight_kg ?? null,
-        reps: last?.reps ?? null,
-        duration_min: last?.duration_min ?? null,
+        weight_kg: fields.weight ? last?.weight_kg ?? null : null,
+        reps: fields.reps ? last?.reps ?? null : null,
+        duration_min: fields.duration ? last?.duration_min ?? null : null,
       }),
     onSuccess: () => {
       toast.success("Sèrie repetida afegida");
@@ -85,12 +87,12 @@ function DayExerciseCard({
   const addMutation = useMutation({
     mutationFn: () => {
       const parsed = {
-        weight_kg: row.weight === "" ? null : Number(row.weight),
-        reps: row.reps === "" ? null : Number(row.reps),
-        duration_min: row.duration === "" ? null : Number(row.duration),
+        weight_kg: fields.weight && row.weight !== "" ? Number(row.weight) : null,
+        reps: fields.reps && row.reps !== "" ? Number(row.reps) : null,
+        duration_min: fields.duration && row.duration !== "" ? Number(row.duration) : null,
       };
       if (parsed.weight_kg === null && parsed.reps === null && parsed.duration_min === null) {
-        throw new Error("Afegeix com a mínim pes, reps o durada.");
+        throw new Error(missingFieldsMessage(exerciseType));
       }
       return addSet(exerciseId, performedOn, nextNumber, parsed);
     },
@@ -107,12 +109,12 @@ function DayExerciseCard({
   const updateMutation = useMutation({
     mutationFn: async (id: string) => {
       const parsed = {
-        weight_kg: editRow.weight === "" ? null : Number(editRow.weight),
-        reps: editRow.reps === "" ? null : Number(editRow.reps),
-        duration_min: editRow.duration === "" ? null : Number(editRow.duration),
+        weight_kg: fields.weight && editRow.weight !== "" ? Number(editRow.weight) : null,
+        reps: fields.reps && editRow.reps !== "" ? Number(editRow.reps) : null,
+        duration_min: fields.duration && editRow.duration !== "" ? Number(editRow.duration) : null,
       };
       if (parsed.weight_kg === null && parsed.reps === null && parsed.duration_min === null) {
-        throw new Error("Afegeix com a mínim pes, reps o durada.");
+        throw new Error(missingFieldsMessage(exerciseType));
       }
       await updateSet(id, parsed);
     },
