@@ -13,7 +13,10 @@ import {
   ensureExercise,
   toISODate,
   CATEGORIES,
+  fieldsForType,
+  missingFieldsMessage,
   type Exercise,
+  type ExerciseType,
   type SetWithExercise,
   formatDate,
   describeSet,
@@ -23,6 +26,12 @@ import { CATEGORY_ICONS } from "@/components/gym/category-icons";
 type Row = { weight: string; reps: string; duration: string };
 
 const emptyRow: Row = { weight: "", reps: "", duration: "" };
+
+const TYPE_LABELS: Record<ExerciseType, string> = {
+  strength: "Força",
+  cardio: "Cardio",
+  isometric: "Isomètric",
+};
 
 export function LogForm({
   exercises,
