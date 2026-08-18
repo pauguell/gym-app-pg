@@ -50,6 +50,7 @@ export function LogForm({
   const [exerciseId, setExerciseId] = useState<string>("");
   const [isNew, setIsNew] = useState(false);
   const [newName, setNewName] = useState("");
+  const [newType, setNewType] = useState<ExerciseType>("strength");
   const [ownDate, setOwnDate] = useState(toISODate(new Date()));
   const date = fixedDate ?? ownDate;
   const setDate = setOwnDate;
