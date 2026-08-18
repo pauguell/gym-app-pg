@@ -82,7 +82,7 @@ export function LogForm({
     setExerciseId("");
     setIsNew(false);
     setNewName("");
-    setRows([{ ...emptyRow }, { ...emptyRow }, { ...emptyRow }]);
+    setRows([{ ...emptyRow }]);
   };
 
   const mutation = useMutation({
