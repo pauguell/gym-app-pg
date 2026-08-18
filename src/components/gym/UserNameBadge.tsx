@@ -18,8 +18,8 @@ import { supabase } from "@/integrations/supabase/app-client";
 
 export function displayName(user: User | null): string {
   const meta = (user?.user_metadata ?? {}) as Record<string, unknown>;
-  const name = typeof meta.name === "string" ? meta.name.trim() : "";
-  const fullName = typeof meta.full_name === "string" ? meta.full_name.trim() : "";
+  const name = typeof meta['name'] === "string" ? (meta['name'] as string).trim() : "";
+  const fullName = typeof meta['full_name'] === "string" ? (meta['full_name'] as string).trim() : "";
   return name || fullName || user?.email || "";
 }
 
