@@ -1,9 +1,13 @@
 import { supabase } from "@/integrations/supabase/app-client";
 
+export const EXERCISE_TYPES = ["strength", "cardio", "isometric"] as const;
+export type ExerciseType = (typeof EXERCISE_TYPES)[number];
+
 export type Exercise = {
   id: string;
   name: string;
   category: string;
+  exercise_type: ExerciseType;
 };
 
 export type WorkoutSet = {
@@ -35,7 +39,7 @@ export const CATEGORIES = [
 export async function fetchExercises(): Promise<Exercise[]> {
   const { data, error } = await supabase
     .from("exercises")
-    .select("id, name, category")
+    .select("id, name, category, exercise_type")
     .order("name");
   if (error) throw error;
   return (data ?? []) as Exercise[];
@@ -125,7 +129,11 @@ export async function addSet(
   if (error) throw error;
 }
 
-export async function createExercise(name: string, category: string): Promise<string> {
+export async function createExercise(
+  name: string,
+  category: string,
+  exerciseType: ExerciseType = "strength",
+): Promise<string> {
   const userId = await requireUserId();
   const clean = name.trim();
   if (!clean) throw new Error("El nom no pot estar buit.");
@@ -137,7 +145,7 @@ export async function createExercise(name: string, category: string): Promise<st
   if (existing) throw new Error("Ja existeix un exercici amb aquest nom.");
   const { data, error } = await supabase
     .from("exercises")
-    .insert({ name: clean, category, user_id: userId })
+    .insert({ name: clean, category, exercise_type: exerciseType, user_id: userId })
     .select("id")
     .single();
   if (error) throw error;
@@ -149,6 +157,16 @@ export async function updateExerciseCategory(id: string, category: string) {
   const { error } = await supabase
     .from("exercises")
     .update({ category })
+    .eq("id", id)
+    .eq("user_id", userId);
+  if (error) throw error;
+}
+
+export async function updateExerciseType(id: string, exerciseType: ExerciseType) {
+  const userId = await requireUserId();
+  const { error } = await supabase
+    .from("exercises")
+    .update({ exercise_type: exerciseType })
     .eq("id", id)
     .eq("user_id", userId);
   if (error) throw error;
