@@ -249,7 +249,7 @@ export function LogForm({
               </span>
               {!isNew && selectedExercise && (
                 <Badge variant="outline" className="ml-auto">
-                  {selectedExercise.category}
+                  {TYPE_LABELS[activeType]}
                 </Badge>
               )}
             </div>
@@ -263,6 +263,19 @@ export function LogForm({
                   onChange={(e) => setNewName(e.target.value)}
                   placeholder="Ex: Press Inclinat"
                 />
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {(Object.keys(TYPE_LABELS) as ExerciseType[]).map((t) => (
+                    <Button
+                      key={t}
+                      type="button"
+                      size="sm"
+                      variant={newType === t ? "default" : "outline"}
+                      onClick={() => setNewType(t)}
+                    >
+                      {TYPE_LABELS[t]}
+                    </Button>
+                  ))}
+                </div>
                 <p className="text-xs text-muted-foreground">
                   Es crearà dins del grup «{category}».
                 </p>
