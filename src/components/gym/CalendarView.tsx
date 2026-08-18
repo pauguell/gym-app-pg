@@ -374,10 +374,17 @@ export function CalendarView({
   const grouped = useMemo(() => {
     const map = new Map<string, SetWithExercise[]>();
     for (const s of dayySets) {
-      const key = s.exercise?.name ?? "—";
+      const key = s.exercise_id;
       map.set(key, [...(map.get(key) ?? []), s]);
     }
-    return [...map.entries()];
+    const groups = [...map.entries()].map(([exerciseId, list]) => {
+      const sortedList = [...list].sort((a, b) => a.set_number - b.set_number);
+      const firstCreated = sortedList[0]?.created_at ?? "";
+      const name = sortedList[0]?.exercise?.name ?? "—";
+      return { exerciseId, name, list: sortedList, firstCreated };
+    });
+    groups.sort((a, b) => a.firstCreated.localeCompare(b.firstCreated));
+    return groups.map((g) => [g.name, g.list] as [string, SetWithExercise[]]);
   }, [dayySets]);
 
   const dayVolume = dayySets.reduce((acc, s) => acc + setVolume(s), 0);
@@ -496,7 +503,7 @@ export function CalendarView({
             <ul className="space-y-4">
               {grouped.map(([name, list]) => (
                 <DayExerciseCard
-                  key={name}
+                  key={list[0]?.exercise_id ?? name}
                   name={name}
                   list={list}
                   performedOn={selected}
