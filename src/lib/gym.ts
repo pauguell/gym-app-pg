@@ -154,6 +154,25 @@ export async function updateExerciseCategory(id: string, category: string) {
   if (error) throw error;
 }
 
+export async function renameExercise(id: string, name: string) {
+  const userId = await requireUserId();
+  const clean = name.trim();
+  if (!clean) throw new Error("El nom no pot estar buit.");
+  const { data: existing } = await supabase
+    .from("exercises")
+    .select("id")
+    .ilike("name", clean)
+    .neq("id", id)
+    .maybeSingle();
+  if (existing) throw new Error("Ja existeix un exercici amb aquest nom.");
+  const { error } = await supabase
+    .from("exercises")
+    .update({ name: clean })
+    .eq("id", id)
+    .eq("user_id", userId);
+  if (error) throw error;
+}
+
 export async function countSetsForExercise(id: string): Promise<number> {
   const userId = await requireUserId();
   const { count, error } = await supabase
