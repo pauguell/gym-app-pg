@@ -150,7 +150,7 @@ export async function createExercise(
       category,
       exercise_type: exerciseType,
       user_id: userId,
-    } as Record<string, unknown>)
+    } as any)
     .select("id")
     .single();
   if (error) throw error;
@@ -171,7 +171,7 @@ export async function updateExerciseType(id: string, exerciseType: ExerciseType)
   const userId = await requireUserId();
   const { error } = await supabase
     .from("exercises")
-    .update({ exercise_type: exerciseType } as Record<string, unknown>)
+    .update({ exercise_type: exerciseType } as any)
     .eq("id", id)
     .eq("user_id", userId);
   if (error) throw error;
