@@ -34,6 +34,7 @@ export const Route = createFileRoute("/auth")({
 
 function AuthPage() {
   const navigate = useNavigate();
+  const checkEmail = useServerFn(checkEmailExists);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -54,6 +55,14 @@ function AuthPage() {
   async function signUp(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
+
+    const { exists } = await checkEmail({ data: { email } });
+    if (exists) {
+      setBusy(false);
+      toast.error("Aquest usuari ja està registrat");
+      return;
+    }
+
     const { error } = await supabase.auth.signUp({
       email,
       password,
