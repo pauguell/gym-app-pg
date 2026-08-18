@@ -187,6 +187,23 @@ export async function deleteSet(id: string) {
   if (error) throw error;
 }
 
+export async function updateSet(
+  id: string,
+  values: { weight_kg: number | null; reps: number | null; duration_min: number | null },
+) {
+  const userId = await requireUserId();
+  const { error } = await supabase
+    .from("workout_sets")
+    .update({
+      weight_kg: values.weight_kg,
+      reps: values.reps,
+      duration_min: values.duration_min,
+    })
+    .eq("id", id)
+    .eq("user_id", userId);
+  if (error) throw error;
+}
+
 /** 1RM estimat (fórmula d'Epley) */
 export function estimate1RM(weight: number | null, reps: number | null): number | null {
   if (!weight || !reps || reps < 1) return null;
