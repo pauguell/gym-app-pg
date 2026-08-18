@@ -274,33 +274,39 @@ function DayExerciseCard({
       {showForm && (
         <div className="mt-3 grid gap-3 rounded-lg border border-border bg-background/60 p-3">
           <div className="grid gap-2 sm:grid-cols-3">
-            <div className="space-y-1">
-              <Label className="text-xs">Pes (kg)</Label>
-              <Input
-                inputMode="decimal"
-                placeholder="kg"
-                value={row.weight}
-                onChange={(e) => setRow((r) => ({ ...r, weight: e.target.value }))}
-              />
-            </div>
-            <div className="space-y-1">
-              <Label className="text-xs">Reps</Label>
-              <Input
-                inputMode="numeric"
-                placeholder="reps"
-                value={row.reps}
-                onChange={(e) => setRow((r) => ({ ...r, reps: e.target.value }))}
-              />
-            </div>
-            <div className="space-y-1">
-              <Label className="text-xs">Durada (min)</Label>
-              <Input
-                inputMode="decimal"
-                placeholder="min"
-                value={row.duration}
-                onChange={(e) => setRow((r) => ({ ...r, duration: e.target.value }))}
-              />
-            </div>
+            {fields.weight && (
+              <div className="space-y-1">
+                <Label className="text-xs">Pes (kg)</Label>
+                <Input
+                  inputMode="decimal"
+                  placeholder="kg"
+                  value={row.weight}
+                  onChange={(e) => setRow((r) => ({ ...r, weight: e.target.value }))}
+                />
+              </div>
+            )}
+            {fields.reps && (
+              <div className="space-y-1">
+                <Label className="text-xs">Reps</Label>
+                <Input
+                  inputMode="numeric"
+                  placeholder="reps"
+                  value={row.reps}
+                  onChange={(e) => setRow((r) => ({ ...r, reps: e.target.value }))}
+                />
+              </div>
+            )}
+            {fields.duration && (
+              <div className="space-y-1">
+                <Label className="text-xs">Durada (min)</Label>
+                <Input
+                  inputMode="decimal"
+                  placeholder="min"
+                  value={row.duration}
+                  onChange={(e) => setRow((r) => ({ ...r, duration: e.target.value }))}
+                />
+              </div>
+            )}
           </div>
           <div className="flex gap-2">
             <Button
