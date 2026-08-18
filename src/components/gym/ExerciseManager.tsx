@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Dumbbell, MoveRight, Trash2, Plus } from "lucide-react";
+import { Dumbbell, MoveRight, Trash2, Plus, Pencil } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -28,6 +28,7 @@ import {
   createExercise,
   countSetsForExercise,
   deleteExercise,
+  renameExercise,
   updateExerciseCategory,
   type Exercise,
 } from "@/lib/gym";
@@ -45,6 +46,8 @@ export function ExerciseManager({ exercises }: Props) {
   const [deleteCount, setDeleteCount] = useState<number | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [newName, setNewName] = useState("");
+  const [renameTarget, setRenameTarget] = useState<Exercise | null>(null);
+  const [renameName, setRenameName] = useState("");
 
   const counts = useMemo(() => {
     const map = new Map<string, number>();
@@ -94,6 +97,17 @@ export function ExerciseManager({ exercises }: Props) {
       toast.success("Exercici afegit");
       setAddOpen(false);
       setNewName("");
+      refresh();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const renameMutation = useMutation({
+    mutationFn: (vars: { id: string; name: string }) => renameExercise(vars.id, vars.name),
+    onSuccess: () => {
+      toast.success("Nom actualitzat");
+      setRenameTarget(null);
+      setRenameName("");
       refresh();
     },
     onError: (e: Error) => toast.error(e.message),
@@ -159,6 +173,18 @@ export function ExerciseManager({ exercises }: Props) {
               >
                 <span className="truncate">{ex.name}</span>
                 <div className="flex shrink-0 gap-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    aria-label="Reanomenar exercici"
+                    onClick={() => {
+                      setRenameTarget(ex);
+                      setRenameName(ex.name);
+                    }}
+                  >
+                    <Pencil className="h-4 w-4 sm:mr-1" />
+                    <span className="hidden sm:inline">Reanomenar</span>
+                  </Button>
                   <Button
                     size="sm"
                     variant="outline"
@@ -252,6 +278,49 @@ export function ExerciseManager({ exercises }: Props) {
               onClick={() => deleteTarget && deleteMutation.mutate(deleteTarget.id)}
             >
               Eliminar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Reanomenar */}
+      <Dialog
+        open={!!renameTarget}
+        onOpenChange={(o) => {
+          if (!o) setRenameTarget(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Reanomenar exercici</DialogTitle>
+            <DialogDescription>
+              Els registres de sèries es conserven; només canvia el nom.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2">
+            <Label htmlFor="rename-exercise">Nom de l'exercici</Label>
+            <Input
+              id="rename-exercise"
+              value={renameName}
+              onChange={(e) => setRenameName(e.target.value)}
+            />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setRenameTarget(null)}>
+              Cancel·lar
+            </Button>
+            <Button
+              disabled={
+                renameMutation.isPending ||
+                !renameName.trim() ||
+                renameName.trim() === renameTarget?.name
+              }
+              onClick={() =>
+                renameTarget &&
+                renameMutation.mutate({ id: renameTarget.id, name: renameName })
+              }
+            >
+              Desar
             </Button>
           </DialogFooter>
         </DialogContent>
