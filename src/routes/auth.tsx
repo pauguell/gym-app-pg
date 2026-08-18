@@ -65,18 +65,6 @@ function AuthPage() {
     toast.success("Compte creat! Ja pots entrar.");
   }
 
-  async function google() {
-    const result = await lovable.auth.signInWithOAuth("google", {
-      redirect_uri: window.location.origin,
-    });
-    if (result.error) {
-      toast.error("No s'ha pogut iniciar sessió amb Google");
-      return;
-    }
-    if (result.redirected) return;
-    navigate({ to: "/" });
-  }
-
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center px-4 py-12">
       <div className="mb-6 text-center">
