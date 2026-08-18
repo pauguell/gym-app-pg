@@ -503,7 +503,7 @@ export function CalendarView({
             <ul className="space-y-4">
               {grouped.map(([name, list]) => (
                 <DayExerciseCard
-                  key={name}
+                  key={list[0]?.exercise_id ?? name}
                   name={name}
                   list={list}
                   performedOn={selected}
