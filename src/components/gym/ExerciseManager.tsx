@@ -55,8 +55,10 @@ export function ExerciseManager({ exercises }: Props) {
   const [deleteCount, setDeleteCount] = useState<number | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [newName, setNewName] = useState("");
+  const [newType, setNewType] = useState<ExerciseType>("strength");
   const [renameTarget, setRenameTarget] = useState<Exercise | null>(null);
   const [renameName, setRenameName] = useState("");
+  const [renameType, setRenameType] = useState<ExerciseType>("strength");
 
   const counts = useMemo(() => {
     const map = new Map<string, number>();
@@ -100,12 +102,13 @@ export function ExerciseManager({ exercises }: Props) {
   });
 
   const addMutation = useMutation({
-    mutationFn: (vars: { name: string; category: string }) =>
-      createExercise(vars.name, vars.category),
+    mutationFn: (vars: { name: string; category: string; exerciseType: ExerciseType }) =>
+      createExercise(vars.name, vars.category, vars.exerciseType),
     onSuccess: () => {
       toast.success("Exercici afegit");
       setAddOpen(false);
       setNewName("");
+      setNewType("strength");
       refresh();
     },
     onError: (e: Error) => toast.error(e.message),
