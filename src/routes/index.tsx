@@ -86,9 +86,7 @@ function GymHub() {
     <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:py-12">
       <header className="mb-8 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="flex items-center gap-2 text-sm uppercase tracking-[0.25em] text-primary">
-            <Dumbbell className="h-4 w-4" /> Pau Güell
-          </p>
+          <UserNameBadge user={user} />
           <h1 className="mt-2 text-5xl leading-none sm:text-6xl">Gym Hub</h1>
         </div>
         <div className="flex items-center gap-3">
