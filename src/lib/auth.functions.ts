@@ -11,12 +11,16 @@ export const checkEmailExists = createServerFn({ method: 'POST' })
 
     const supabaseAdmin = createAppSupabaseAdmin();
 
-    const { data: user, error } = await supabaseAdmin.auth.admin.getUserByEmail(email);
+    const { data: users, error } = await supabaseAdmin.auth.admin.listUsers({
+      page: 1,
+      perPage: 1,
+    });
 
     if (error) {
       console.error('[checkEmailExists] error:', error.message);
       return { exists: false };
     }
 
-    return { exists: !!user.user };
+    const exists = users.users.some((u) => u.email?.toLowerCase() === email);
+    return { exists };
   });
