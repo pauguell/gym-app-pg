@@ -11,16 +11,27 @@ export const checkEmailExists = createServerFn({ method: 'POST' })
 
     const supabaseAdmin = createAppSupabaseAdmin();
 
-    const { data: users, error } = await supabaseAdmin.auth.admin.listUsers({
-      page: 1,
-      perPage: 1,
-    });
+    let page = 1;
+    const perPage = 1000;
+    while (true) {
+      const { data: pageData, error } = await supabaseAdmin.auth.admin.listUsers({
+        page,
+        perPage,
+      });
 
-    if (error) {
-      console.error('[checkEmailExists] error:', error.message);
-      return { exists: false };
+      if (error) {
+        console.error('[checkEmailExists] error:', error.message);
+        return { exists: false };
+      }
+
+      if (pageData.users.some((u) => u.email?.toLowerCase() === email)) {
+        return { exists: true };
+      }
+
+      if (pageData.users.length < perPage) {
+        return { exists: false };
+      }
+
+      page += 1;
     }
-
-    const exists = users.users.some((u) => u.email?.toLowerCase() === email);
-    return { exists };
   });
