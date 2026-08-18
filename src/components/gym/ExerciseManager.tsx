@@ -304,7 +304,7 @@ export function ExerciseManager({ exercises }: Props) {
         </DialogContent>
       </Dialog>
 
-      {/* Reanomenar */}
+      {/* Editar */}
       <Dialog
         open={!!renameTarget}
         onOpenChange={(o) => {
@@ -313,18 +313,35 @@ export function ExerciseManager({ exercises }: Props) {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Reanomenar exercici</DialogTitle>
+            <DialogTitle>Editar exercici</DialogTitle>
             <DialogDescription>
-              Els registres de sèries es conserven; només canvia el nom.
+              Els registres de sèries es conserven; només canvia el nom o el tipus.
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-2">
-            <Label htmlFor="rename-exercise">Nom de l'exercici</Label>
-            <Input
-              id="rename-exercise"
-              value={renameName}
-              onChange={(e) => setRenameName(e.target.value)}
-            />
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="rename-exercise">Nom de l'exercici</Label>
+              <Input
+                id="rename-exercise"
+                value={renameName}
+                onChange={(e) => setRenameName(e.target.value)}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="rename-type">Tipus d'exercici</Label>
+              <Select value={renameType} onValueChange={(v) => setRenameType(v as ExerciseType)}>
+                <SelectTrigger id="rename-type">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {EXERCISE_TYPES.map((t) => (
+                    <SelectItem key={t} value={t}>
+                      {TYPE_LABELS[t]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setRenameTarget(null)}>
@@ -334,11 +351,16 @@ export function ExerciseManager({ exercises }: Props) {
               disabled={
                 renameMutation.isPending ||
                 !renameName.trim() ||
-                renameName.trim() === renameTarget?.name
+                (renameName.trim() === renameTarget?.name &&
+                  renameType === renameTarget?.exercise_type)
               }
               onClick={() =>
                 renameTarget &&
-                renameMutation.mutate({ id: renameTarget.id, name: renameName })
+                renameMutation.mutate({
+                  id: renameTarget.id,
+                  name: renameName,
+                  exerciseType: renameType,
+                })
               }
             >
               Desar
@@ -354,14 +376,31 @@ export function ExerciseManager({ exercises }: Props) {
             <DialogTitle>Afegir exercici</DialogTitle>
             <DialogDescription>Es crearà dins del grup «{category}».</DialogDescription>
           </DialogHeader>
-          <div className="space-y-2">
-            <Label htmlFor="new-exercise">Nom de l'exercici</Label>
-            <Input
-              id="new-exercise"
-              value={newName}
-              onChange={(e) => setNewName(e.target.value)}
-              placeholder="Press banca inclinat"
-            />
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="new-exercise">Nom de l'exercici</Label>
+              <Input
+                id="new-exercise"
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+                placeholder="Press banca inclinat"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="new-type">Tipus d'exercici</Label>
+              <Select value={newType} onValueChange={(v) => setNewType(v as ExerciseType)}>
+                <SelectTrigger id="new-type">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {EXERCISE_TYPES.map((t) => (
+                    <SelectItem key={t} value={t}>
+                      {TYPE_LABELS[t]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setAddOpen(false)}>
@@ -369,7 +408,7 @@ export function ExerciseManager({ exercises }: Props) {
             </Button>
             <Button
               disabled={addMutation.isPending || !newName.trim()}
-              onClick={() => addMutation.mutate({ name: newName, category })}
+              onClick={() => addMutation.mutate({ name: newName, category, exerciseType: newType })}
             >
               Afegir
             </Button>
