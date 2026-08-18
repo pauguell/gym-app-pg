@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Dumbbell, MoveRight, Trash2, Plus } from "lucide-react";
+import { Dumbbell, MoveRight, Trash2, Plus, Pencil } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -28,6 +28,7 @@ import {
   createExercise,
   countSetsForExercise,
   deleteExercise,
+  renameExercise,
   updateExerciseCategory,
   type Exercise,
 } from "@/lib/gym";
