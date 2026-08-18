@@ -33,8 +33,8 @@ export function UserNameBadge({ user }: { user: User }) {
   function openDialog() {
     const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
     const existing =
-      (typeof meta.name === "string" && meta.name) ||
-      (typeof meta.full_name === "string" && meta.full_name) ||
+      (typeof meta['name'] === "string" && (meta['name'] as string)) ||
+      (typeof meta['full_name'] === "string" && (meta['full_name'] as string)) ||
       "";
     setValue(existing);
     setOpen(true);
