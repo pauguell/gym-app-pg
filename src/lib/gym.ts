@@ -51,7 +51,7 @@ export async function fetchSets(): Promise<SetWithExercise[]> {
   const { data, error } = await supabase
     .from("workout_sets")
     .select(
-      "id, exercise_id, performed_on, set_number, weight_kg, reps, duration_min, notes, created_at, exercise:exercises(id, name, category)",
+      "id, exercise_id, performed_on, set_number, weight_kg, reps, duration_min, notes, created_at, exercise:exercises(id, name, category, exercise_type)",
     )
     .eq("user_id", auth.user.id)
     .order("performed_on", { ascending: false })
