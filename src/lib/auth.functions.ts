@@ -2,7 +2,7 @@ import { createServerFn } from '@tanstack/react-start';
 import { createAppSupabaseAdmin } from './auth.server';
 
 export const checkEmailExists = createServerFn({ method: 'POST' })
-  .inputValidator((data: { email: string }) => data)
+  .validator((data: { email: string }) => data)
   .handler(async ({ data }) => {
     const email = data.email.trim().toLowerCase();
     if (!email || !email.includes('@')) {
