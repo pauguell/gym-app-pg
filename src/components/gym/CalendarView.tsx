@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, Moon, Dumbbell, Trash2, PlusCircle, X, Copy, Save, Activity, CalendarDays } from "lucide-react";
+import { ChevronLeft, ChevronRight, Moon, Dumbbell, Trash2, PlusCircle, X, Copy, Save, Activity, CalendarDays, Pencil } from "lucide-react";
 import { toast } from "sonner";
 
 
@@ -13,6 +13,7 @@ import { LogForm } from "@/components/gym/LogForm";
 import {
   addSet,
   deleteSet,
+  updateSet,
   describeSet,
   formatDate,
   setVolume,
