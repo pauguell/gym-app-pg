@@ -9,7 +9,6 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/app-client";
-import { lovable } from "@/integrations/lovable/index";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -66,18 +65,6 @@ function AuthPage() {
     toast.success("Compte creat! Ja pots entrar.");
   }
 
-  async function google() {
-    const result = await lovable.auth.signInWithOAuth("google", {
-      redirect_uri: window.location.origin,
-    });
-    if (result.error) {
-      toast.error("No s'ha pogut iniciar sessió amb Google");
-      return;
-    }
-    if (result.redirected) return;
-    navigate({ to: "/" });
-  }
-
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center px-4 py-12">
       <div className="mb-6 text-center">
@@ -95,10 +82,6 @@ function AuthPage() {
           <CardTitle className="text-2xl">Entrar</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <Button variant="outline" className="w-full" onClick={google}>
-            Continuar amb Google
-          </Button>
-          <div className="text-center text-xs uppercase tracking-wide text-muted-foreground">o</div>
           <Tabs defaultValue="login">
             <TabsList className="grid w-full grid-cols-2">
               <TabsTrigger value="login">Iniciar sessió</TabsTrigger>
