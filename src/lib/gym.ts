@@ -74,7 +74,7 @@ export function fieldsForType(type?: ExerciseType | null): SetFields {
     case "cardio":
       return { weight: false, reps: false, duration: true };
     case "isometric":
-      return { weight: false, reps: true, duration: false };
+      return { weight: false, reps: true, duration: true };
     default:
       return { weight: true, reps: true, duration: false };
   }
@@ -85,7 +85,7 @@ export function missingFieldsMessage(type?: ExerciseType | null): string {
     case "cardio":
       return "Afegeix la durada (min).";
     case "isometric":
-      return "Afegeix les repeticions.";
+      return "Afegeix repeticions o durada (min).";
     default:
       return "Afegeix com a mínim pes o repeticions.";
   }
