@@ -176,6 +176,18 @@ export function ExerciseManager({ exercises }: Props) {
                   <Button
                     size="sm"
                     variant="outline"
+                    aria-label="Reanomenar exercici"
+                    onClick={() => {
+                      setRenameTarget(ex);
+                      setRenameName(ex.name);
+                    }}
+                  >
+                    <Pencil className="h-4 w-4 sm:mr-1" />
+                    <span className="hidden sm:inline">Reanomenar</span>
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
                     onClick={() => {
                       setMoveTarget(ex);
                       setMoveCategory(ex.category);
