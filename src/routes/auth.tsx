@@ -82,10 +82,6 @@ function AuthPage() {
           <CardTitle className="text-2xl">Entrar</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <Button variant="outline" className="w-full" onClick={google}>
-            Continuar amb Google
-          </Button>
-          <div className="text-center text-xs uppercase tracking-wide text-muted-foreground">o</div>
           <Tabs defaultValue="login">
             <TabsList className="grid w-full grid-cols-2">
               <TabsTrigger value="login">Iniciar sessió</TabsTrigger>
