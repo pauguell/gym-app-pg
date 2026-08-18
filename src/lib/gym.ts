@@ -51,7 +51,7 @@ export async function fetchSets(): Promise<SetWithExercise[]> {
   const { data, error } = await supabase
     .from("workout_sets")
     .select(
-      "id, exercise_id, performed_on, set_number, weight_kg, reps, duration_min, notes, created_at, exercise:exercises(id, name, category)",
+      "id, exercise_id, performed_on, set_number, weight_kg, reps, duration_min, notes, created_at, exercise:exercises(id, name, category, exercise_type)",
     )
     .eq("user_id", auth.user.id)
     .order("performed_on", { ascending: false })
@@ -67,7 +67,35 @@ async function requireUserId(): Promise<string> {
   return data.user.id;
 }
 
-export async function ensureExercise(name: string, category: string): Promise<string> {
+export type SetFields = { weight: boolean; reps: boolean; duration: boolean };
+
+export function fieldsForType(type?: ExerciseType | null): SetFields {
+  switch (type) {
+    case "cardio":
+      return { weight: false, reps: false, duration: true };
+    case "isometric":
+      return { weight: false, reps: true, duration: false };
+    default:
+      return { weight: true, reps: true, duration: false };
+  }
+}
+
+export function missingFieldsMessage(type?: ExerciseType | null): string {
+  switch (type) {
+    case "cardio":
+      return "Afegeix la durada (min).";
+    case "isometric":
+      return "Afegeix les repeticions.";
+    default:
+      return "Afegeix com a mínim pes o repeticions.";
+  }
+}
+
+export async function ensureExercise(
+  name: string,
+  category: string,
+  exerciseType: ExerciseType = "strength",
+): Promise<string> {
   const userId = await requireUserId();
   const clean = name.trim();
   const { data: existing } = await supabase
@@ -78,7 +106,7 @@ export async function ensureExercise(name: string, category: string): Promise<st
   if (existing) return (existing as { id: string }).id;
   const { data, error } = await supabase
     .from("exercises")
-    .insert({ name: clean, category, user_id: userId })
+    .insert({ name: clean, category, exercise_type: exerciseType, user_id: userId } as any)
     .select("id")
     .single();
   if (error) throw error;
