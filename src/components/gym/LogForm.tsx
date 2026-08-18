@@ -61,6 +61,9 @@ export function LogForm({
     [exercises, exerciseId],
   );
 
+  const activeType: ExerciseType = isNew ? newType : (selectedExercise?.exercise_type ?? "strength");
+  const fields = fieldsForType(activeType);
+
   const lastForExercise = useMemo(() => {
     if (!exerciseId || isNew) return null;
     const filtered = sets.filter((s) => s.exercise_id === exerciseId);
