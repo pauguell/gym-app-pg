@@ -25,14 +25,23 @@ import {
 } from "@/components/ui/select";
 import {
   CATEGORIES,
+  EXERCISE_TYPES,
   createExercise,
   countSetsForExercise,
   deleteExercise,
   renameExercise,
   updateExerciseCategory,
+  updateExerciseType,
   type Exercise,
+  type ExerciseType,
 } from "@/lib/gym";
 import { CATEGORY_ICONS } from "@/components/gym/category-icons";
+
+const TYPE_LABELS: Record<ExerciseType, string> = {
+  strength: "Força",
+  cardio: "Cardio",
+  isometric: "Isomètric",
+};
 
 type Props = { exercises: Exercise[] };
 
