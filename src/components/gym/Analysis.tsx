@@ -356,9 +356,11 @@ export function Analysis({
         ) : (
           <CardContent className="pb-4 pt-2">
             <p className="text-sm text-muted-foreground">
-              {category === "all"
+              {categoriesSelected.includes("all")
                 ? "Tots els grups musculars"
-                : `Grup: ${category}`}
+                : categoriesSelected.length === 1
+                  ? `Grup: ${categoriesSelected[0]}`
+                  : `${categoriesSelected.length} grups seleccionats`}
               {exerciseIds.length > 0 && ` · ${exerciseIds.length} exercici${exerciseIds.length === 1 ? "" : "s"} seleccionat${exerciseIds.length === 1 ? "" : "s"}`}
             </p>
           </CardContent>
