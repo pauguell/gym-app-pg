@@ -100,22 +100,31 @@ export function Analysis({
     [exercises],
   );
   const [category, setCategory] = useState("all");
-  const [exerciseId, setExerciseId] = useState("all");
+  const [exerciseIds, setExerciseIds] = useState<string[]>([]);
 
   const visibleExercises = useMemo(
-    () => exercises.filter((e) => category === "all" || e.category === category),
+    () =>
+      exercises
+        .filter((e) => category === "all" || e.category === category)
+        .sort((a, b) => a.name.localeCompare(b.name)),
     [exercises, category],
   );
+
+  const toggleExercise = (id: string) =>
+    setExerciseIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+    );
 
   const filtered = useMemo(
     () =>
       sets.filter(
         (s) =>
           (category === "all" || s.exercise?.category === category) &&
-          (exerciseId === "all" || s.exercise_id === exerciseId),
+          (exerciseIds.length === 0 || exerciseIds.includes(s.exercise_id)),
       ),
-    [sets, category, exerciseId],
+    [sets, category, exerciseIds],
   );
+
 
   const records = useMemo(() => {
     const map = new Map<
