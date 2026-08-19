@@ -108,7 +108,7 @@ export function Analysis({
     () => [...new Set(exercises.map((e) => e.category))].sort(),
     [exercises],
   );
-  const [category, setCategory] = useState("all");
+  const [categoriesSelected, setCategoriesSelected] = useState<string[]>(["all"]);
   const [exerciseIds, setExerciseIds] = useState<string[]>([]);
   const [filtersOpen, setFiltersOpen] = useState(true);
 
