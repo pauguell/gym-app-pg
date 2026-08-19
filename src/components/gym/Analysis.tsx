@@ -11,19 +11,13 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Trophy, TrendingUp, PieChart } from "lucide-react";
+import { Trophy, TrendingUp, PieChart, Dumbbell, LayoutGrid } from "lucide-react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { CATEGORY_ICONS } from "@/components/gym/category-icons";
 import {
   describeSet,
   estimate1RM,
@@ -32,13 +26,20 @@ import {
   type SetWithExercise,
 } from "@/lib/gym";
 
+/** Paleta amb 10 tons diferents derivats dels tokens de gràfic */
 const CHART_COLORS = [
   "var(--chart-1)",
   "var(--chart-2)",
   "var(--chart-3)",
   "var(--chart-4)",
   "var(--chart-5)",
+  "color-mix(in oklab, var(--chart-1) 55%, var(--foreground))",
+  "color-mix(in oklab, var(--chart-2) 55%, var(--background))",
+  "color-mix(in oklab, var(--chart-3) 55%, var(--foreground))",
+  "color-mix(in oklab, var(--chart-4) 55%, var(--background))",
+  "color-mix(in oklab, var(--chart-5) 55%, var(--foreground))",
 ];
+
 
 const MONTHS_SHORT = [
   "gen",
@@ -99,22 +100,31 @@ export function Analysis({
     [exercises],
   );
   const [category, setCategory] = useState("all");
-  const [exerciseId, setExerciseId] = useState("all");
+  const [exerciseIds, setExerciseIds] = useState<string[]>([]);
 
   const visibleExercises = useMemo(
-    () => exercises.filter((e) => category === "all" || e.category === category),
+    () =>
+      exercises
+        .filter((e) => category === "all" || e.category === category)
+        .sort((a, b) => a.name.localeCompare(b.name)),
     [exercises, category],
   );
+
+  const toggleExercise = (id: string) =>
+    setExerciseIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+    );
 
   const filtered = useMemo(
     () =>
       sets.filter(
         (s) =>
           (category === "all" || s.exercise?.category === category) &&
-          (exerciseId === "all" || s.exercise_id === exerciseId),
+          (exerciseIds.length === 0 || exerciseIds.includes(s.exercise_id)),
       ),
-    [sets, category, exerciseId],
+    [sets, category, exerciseIds],
   );
+
 
   const records = useMemo(() => {
     const map = new Map<
@@ -162,28 +172,40 @@ export function Analysis({
     [filtered],
   );
 
+  /** Un gràfic per exercici de força */
   const evolution = useMemo(() => {
-    const map = new Map<
-      string,
-      { date: string; rm: number; weight: number | null; reps: number | null }
-    >();
+    type Point = { date: string; rm: number; weight: number | null; reps: number | null };
+    const byExercise = new Map<string, { id: string; name: string; days: Map<string, Point> }>();
     for (const s of strengthSets) {
       const rm = estimate1RM(s.weight_kg, s.reps);
       if (rm == null) continue;
-      const entry = map.get(s.performed_on);
-      if (!entry || rm > entry.rm) {
-        map.set(s.performed_on, {
+      const ex = byExercise.get(s.exercise_id) ?? {
+        id: s.exercise_id,
+        name: s.exercise?.name ?? "—",
+        days: new Map<string, Point>(),
+      };
+      const day = ex.days.get(s.performed_on);
+      if (!day || rm > day.rm) {
+        ex.days.set(s.performed_on, {
           date: s.performed_on,
           rm,
           weight: s.weight_kg,
           reps: s.reps,
         });
       }
+      byExercise.set(s.exercise_id, ex);
     }
-    return [...map.values()]
-      .sort((a, b) => a.date.localeCompare(b.date))
-      .map((d) => ({ ...d, label: formatDate(d.date).slice(0, 5) }));
+    return [...byExercise.values()]
+      .map((ex) => ({
+        id: ex.id,
+        name: ex.name,
+        points: [...ex.days.values()]
+          .sort((a, b) => a.date.localeCompare(b.date))
+          .map((d) => ({ ...d, label: formatDate(d.date).slice(0, 5) })),
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name));
   }, [strengthSets]);
+
 
   /** Distribució muscular: sèries per setmana i grup muscular */
   const distribution = useMemo(() => {
@@ -213,47 +235,66 @@ export function Analysis({
         <CardHeader>
           <CardTitle className="text-2xl">Filtres</CardTitle>
         </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-2">
-            <Label>Categoria</Label>
-            <Select
-              value={category}
-              onValueChange={(v) => {
-                setCategory(v);
-                setExerciseId("all");
-              }}
-            >
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Totes les categories</SelectItem>
-                {categories.map((c) => (
-                  <SelectItem key={c} value={c}>
-                    {c}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+        <CardContent className="space-y-5">
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-9">
+            {["all", ...categories].map((c) => {
+              const Icon = c === "all" ? LayoutGrid : (CATEGORY_ICONS[c] ?? Dumbbell);
+              const active = c === category;
+              return (
+                <button
+                  key={c}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => {
+                    setCategory(c);
+                    setExerciseIds([]);
+                  }}
+                  className={`mx-auto flex aspect-square w-full max-w-[110px] flex-col items-center justify-center gap-1.5 rounded-xl border p-2 text-center transition-colors ${
+                    active
+                      ? "border-primary bg-primary/15 text-foreground"
+                      : "border-border/60 text-muted-foreground hover:border-primary/50 hover:text-foreground"
+                  }`}
+                >
+                  <Icon className={`h-6 w-6 ${active ? "text-primary" : ""}`} />
+                  <span className="text-[11px] leading-tight">{c === "all" ? "Tots" : c}</span>
+                </button>
+              );
+            })}
           </div>
+
           <div className="space-y-2">
-            <Label>Exercici</Label>
-            <Select value={exerciseId} onValueChange={setExerciseId}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Tots els exercicis</SelectItem>
-                {visibleExercises.map((e) => (
-                  <SelectItem key={e.id} value={e.id}>
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-sm text-muted-foreground">Exercicis</p>
+              {exerciseIds.length > 0 && (
+                <Button variant="ghost" size="sm" onClick={() => setExerciseIds([])}>
+                  Netejar
+                </Button>
+              )}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {visibleExercises.map((e) => {
+                const active = exerciseIds.includes(e.id);
+                return (
+                  <button
+                    key={e.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => toggleExercise(e.id)}
+                    className={`rounded-full border px-3 py-1.5 text-xs transition-colors ${
+                      active
+                        ? "border-primary bg-primary/15 text-foreground"
+                        : "border-border/60 text-muted-foreground hover:border-primary/50 hover:text-foreground"
+                    }`}
+                  >
                     {e.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </CardContent>
       </Card>
+
 
       <Tabs defaultValue="records">
         <TabsList className="w-full">
@@ -309,54 +350,73 @@ export function Analysis({
         </TabsContent>
 
         <TabsContent value="evolucio" className="mt-4 space-y-6">
-          <Card className="panel">
-            <CardHeader>
-              <CardTitle className="text-xl sm:text-2xl">1RM estimat per dia</CardTitle>
-            </CardHeader>
-            <CardContent className="h-64 sm:h-72">
-              {evolution.length === 0 ? (
+          {evolution.length === 0 ? (
+            <Card className="panel">
+              <CardContent className="pt-6">
                 <p className="text-sm text-muted-foreground">
                   Aquest gràfic només és rellevant per a exercicis de força. Selecciona un
                   exercici de tipus Força per veure l'evolució del 1RM.
                 </p>
-              ) : (
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={evolution} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-                    <XAxis dataKey="label" stroke="var(--muted-foreground)" fontSize={11} />
-                    <YAxis stroke="var(--muted-foreground)" fontSize={11} unit=" kg" width={56} />
-                    <Tooltip
-                      contentStyle={tooltipStyle}
-                      formatter={(value: number, _name, item: any) => {
-                        const p = item?.payload ?? {};
-                        const detail = [
-                          p.weight != null ? `${p.weight} kg` : null,
-                          p.reps != null ? `${p.reps} reps` : null,
-                        ]
-                          .filter(Boolean)
-                          .join(" x ");
-                        return [`${value} kg${detail ? ` (${detail})` : ""}`, "1RM estimat"];
-                      }}
-                      labelFormatter={(_l, payload: any) =>
-                        payload?.[0]?.payload?.date
-                          ? formatDate(payload[0].payload.date)
-                          : ""
-                      }
-                    />
-                    <Line
-                      type="monotone"
-                      dataKey="rm"
-                      name="1RM"
-                      stroke="var(--chart-1)"
-                      strokeWidth={3}
-                      dot={{ r: 4, fill: "var(--chart-1)" }}
-                    />
-                  </LineChart>
-                </ResponsiveContainer>
-              )}
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
+          ) : (
+            evolution.map((ex, idx) => {
+              const color = CHART_COLORS[idx % CHART_COLORS.length] ?? "var(--chart-1)";
+              return (
+                <Card key={ex.id} className="panel">
+                  <CardHeader>
+                    <CardTitle className="text-xl sm:text-2xl">{ex.name}</CardTitle>
+                    <p className="text-xs text-muted-foreground">1RM estimat per dia</p>
+                  </CardHeader>
+                  <CardContent className="h-64 sm:h-72">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <LineChart
+                        data={ex.points}
+                        margin={{ top: 8, right: 8, left: -16, bottom: 0 }}
+                      >
+                        <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+                        <XAxis dataKey="label" stroke="var(--muted-foreground)" fontSize={11} />
+                        <YAxis
+                          stroke="var(--muted-foreground)"
+                          fontSize={11}
+                          unit=" kg"
+                          width={56}
+                        />
+                        <Tooltip
+                          contentStyle={tooltipStyle}
+                          formatter={(value: number, _name, item: any) => {
+                            const p = item?.payload ?? {};
+                            const detail = [
+                              p.weight != null ? `${p.weight} kg` : null,
+                              p.reps != null ? `${p.reps} reps` : null,
+                            ]
+                              .filter(Boolean)
+                              .join(" x ");
+                            return [`${value} kg${detail ? ` (${detail})` : ""}`, "1RM estimat"];
+                          }}
+                          labelFormatter={(_l, payload: any) =>
+                            payload?.[0]?.payload?.date
+                              ? formatDate(payload[0].payload.date)
+                              : ""
+                          }
+                        />
+                        <Line
+                          type="monotone"
+                          dataKey="rm"
+                          name="1RM"
+                          stroke={color}
+                          strokeWidth={3}
+                          dot={{ r: 4, fill: color }}
+                        />
+                      </LineChart>
+                    </ResponsiveContainer>
+                  </CardContent>
+                </Card>
+              );
+            })
+          )}
         </TabsContent>
+
 
         <TabsContent value="distribucio" className="mt-4">
           <Card className="panel">
