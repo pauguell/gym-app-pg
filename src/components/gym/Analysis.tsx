@@ -108,16 +108,20 @@ export function Analysis({
     () => [...new Set(exercises.map((e) => e.category))].sort(),
     [exercises],
   );
-  const [category, setCategory] = useState("all");
+  const [categoriesSelected, setCategoriesSelected] = useState<string[]>(["all"]);
   const [exerciseIds, setExerciseIds] = useState<string[]>([]);
   const [filtersOpen, setFiltersOpen] = useState(true);
 
   const visibleExercises = useMemo(
     () =>
       exercises
-        .filter((e) => category === "all" || e.category === category)
+        .filter(
+          (e) =>
+            categoriesSelected.includes("all") ||
+            categoriesSelected.includes(e.category),
+        )
         .sort((a, b) => a.name.localeCompare(b.name)),
-    [exercises, category],
+    [exercises, categoriesSelected],
   );
 
   const toggleExercise = (id: string) =>
@@ -129,10 +133,11 @@ export function Analysis({
     () =>
       sets.filter(
         (s) =>
-          (category === "all" || s.exercise?.category === category) &&
+          (categoriesSelected.includes("all") ||
+            categoriesSelected.includes(s.exercise?.category ?? "")) &&
           (exerciseIds.length === 0 || exerciseIds.includes(s.exercise_id)),
       ),
-    [sets, category, exerciseIds],
+    [sets, categoriesSelected, exerciseIds],
   );
 
 
@@ -267,15 +272,22 @@ export function Analysis({
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-9">
               {["all", ...categories].map((c) => {
                 const Icon = c === "all" ? LayoutGrid : (CATEGORY_ICONS[c] ?? Dumbbell);
-                const active = c === category;
+                const active = categoriesSelected.includes(c);
                 return (
                   <button
                     key={c}
                     type="button"
                     aria-pressed={active}
                     onClick={() => {
-                      setCategory(c);
-                      setExerciseIds([]);
+                      setCategoriesSelected((prev) => {
+                        if (c === "all") return ["all"];
+                        const withoutAll = prev.filter((x) => x !== "all");
+                        if (withoutAll.includes(c)) {
+                          const next = withoutAll.filter((x) => x !== c);
+                          return next.length ? next : ["all"];
+                        }
+                        return [...withoutAll, c];
+                      });
                     }}
                     className={`mx-auto flex aspect-square w-full max-w-[110px] flex-col items-center justify-center gap-1.5 rounded-xl border p-2 text-center transition-colors ${
                       active
@@ -344,9 +356,11 @@ export function Analysis({
         ) : (
           <CardContent className="pb-4 pt-2">
             <p className="text-sm text-muted-foreground">
-              {category === "all"
+              {categoriesSelected.includes("all")
                 ? "Tots els grups musculars"
-                : `Grup: ${category}`}
+                : categoriesSelected.length === 1
+                  ? `Grup: ${categoriesSelected[0]}`
+                  : `${categoriesSelected.length} grups seleccionats`}
               {exerciseIds.length > 0 && ` · ${exerciseIds.length} exercici${exerciseIds.length === 1 ? "" : "s"} seleccionat${exerciseIds.length === 1 ? "" : "s"}`}
             </p>
           </CardContent>
