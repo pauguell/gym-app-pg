@@ -11,7 +11,16 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Trophy, TrendingUp, PieChart, Dumbbell, LayoutGrid } from "lucide-react";
+import {
+  Trophy,
+  TrendingUp,
+  PieChart,
+  Dumbbell,
+  LayoutGrid,
+  ChevronDown,
+  ChevronUp,
+  CheckSquare,
+} from "lucide-react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
