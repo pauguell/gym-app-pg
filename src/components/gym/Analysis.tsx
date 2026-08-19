@@ -172,28 +172,40 @@ export function Analysis({
     [filtered],
   );
 
+  /** Un gràfic per exercici de força */
   const evolution = useMemo(() => {
-    const map = new Map<
-      string,
-      { date: string; rm: number; weight: number | null; reps: number | null }
-    >();
+    type Point = { date: string; rm: number; weight: number | null; reps: number | null };
+    const byExercise = new Map<string, { id: string; name: string; days: Map<string, Point> }>();
     for (const s of strengthSets) {
       const rm = estimate1RM(s.weight_kg, s.reps);
       if (rm == null) continue;
-      const entry = map.get(s.performed_on);
-      if (!entry || rm > entry.rm) {
-        map.set(s.performed_on, {
+      const ex = byExercise.get(s.exercise_id) ?? {
+        id: s.exercise_id,
+        name: s.exercise?.name ?? "—",
+        days: new Map<string, Point>(),
+      };
+      const day = ex.days.get(s.performed_on);
+      if (!day || rm > day.rm) {
+        ex.days.set(s.performed_on, {
           date: s.performed_on,
           rm,
           weight: s.weight_kg,
           reps: s.reps,
         });
       }
+      byExercise.set(s.exercise_id, ex);
     }
-    return [...map.values()]
-      .sort((a, b) => a.date.localeCompare(b.date))
-      .map((d) => ({ ...d, label: formatDate(d.date).slice(0, 5) }));
+    return [...byExercise.values()]
+      .map((ex) => ({
+        id: ex.id,
+        name: ex.name,
+        points: [...ex.days.values()]
+          .sort((a, b) => a.date.localeCompare(b.date))
+          .map((d) => ({ ...d, label: formatDate(d.date).slice(0, 5) })),
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name));
   }, [strengthSets]);
+
 
   /** Distribució muscular: sèries per setmana i grup muscular */
   const distribution = useMemo(() => {
