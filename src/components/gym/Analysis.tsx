@@ -392,7 +392,7 @@ export function Analysis({
                         key={g}
                         dataKey={g}
                         stackId="a"
-                        fill={CHART_COLORS[i % CHART_COLORS.length]}
+                        fill={CHART_COLORS[i % CHART_COLORS.length] ?? "var(--chart-1)"}
                         radius={i === distribution.groups.length - 1 ? [6, 6, 0, 0] : 0}
                       />
                     ))}
