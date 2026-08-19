@@ -110,6 +110,7 @@ export function Analysis({
   );
   const [category, setCategory] = useState("all");
   const [exerciseIds, setExerciseIds] = useState<string[]>([]);
+  const [filtersOpen, setFiltersOpen] = useState(true);
 
   const visibleExercises = useMemo(
     () =>
