@@ -319,54 +319,73 @@ export function Analysis({
         </TabsContent>
 
         <TabsContent value="evolucio" className="mt-4 space-y-6">
-          <Card className="panel">
-            <CardHeader>
-              <CardTitle className="text-xl sm:text-2xl">1RM estimat per dia</CardTitle>
-            </CardHeader>
-            <CardContent className="h-64 sm:h-72">
-              {evolution.length === 0 ? (
+          {evolution.length === 0 ? (
+            <Card className="panel">
+              <CardContent className="pt-6">
                 <p className="text-sm text-muted-foreground">
                   Aquest gràfic només és rellevant per a exercicis de força. Selecciona un
                   exercici de tipus Força per veure l'evolució del 1RM.
                 </p>
-              ) : (
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={evolution} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-                    <XAxis dataKey="label" stroke="var(--muted-foreground)" fontSize={11} />
-                    <YAxis stroke="var(--muted-foreground)" fontSize={11} unit=" kg" width={56} />
-                    <Tooltip
-                      contentStyle={tooltipStyle}
-                      formatter={(value: number, _name, item: any) => {
-                        const p = item?.payload ?? {};
-                        const detail = [
-                          p.weight != null ? `${p.weight} kg` : null,
-                          p.reps != null ? `${p.reps} reps` : null,
-                        ]
-                          .filter(Boolean)
-                          .join(" x ");
-                        return [`${value} kg${detail ? ` (${detail})` : ""}`, "1RM estimat"];
-                      }}
-                      labelFormatter={(_l, payload: any) =>
-                        payload?.[0]?.payload?.date
-                          ? formatDate(payload[0].payload.date)
-                          : ""
-                      }
-                    />
-                    <Line
-                      type="monotone"
-                      dataKey="rm"
-                      name="1RM"
-                      stroke="var(--chart-1)"
-                      strokeWidth={3}
-                      dot={{ r: 4, fill: "var(--chart-1)" }}
-                    />
-                  </LineChart>
-                </ResponsiveContainer>
-              )}
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
+          ) : (
+            evolution.map((ex, idx) => {
+              const color = CHART_COLORS[idx % CHART_COLORS.length] ?? "var(--chart-1)";
+              return (
+                <Card key={ex.id} className="panel">
+                  <CardHeader>
+                    <CardTitle className="text-xl sm:text-2xl">{ex.name}</CardTitle>
+                    <p className="text-xs text-muted-foreground">1RM estimat per dia</p>
+                  </CardHeader>
+                  <CardContent className="h-64 sm:h-72">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <LineChart
+                        data={ex.points}
+                        margin={{ top: 8, right: 8, left: -16, bottom: 0 }}
+                      >
+                        <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+                        <XAxis dataKey="label" stroke="var(--muted-foreground)" fontSize={11} />
+                        <YAxis
+                          stroke="var(--muted-foreground)"
+                          fontSize={11}
+                          unit=" kg"
+                          width={56}
+                        />
+                        <Tooltip
+                          contentStyle={tooltipStyle}
+                          formatter={(value: number, _name, item: any) => {
+                            const p = item?.payload ?? {};
+                            const detail = [
+                              p.weight != null ? `${p.weight} kg` : null,
+                              p.reps != null ? `${p.reps} reps` : null,
+                            ]
+                              .filter(Boolean)
+                              .join(" x ");
+                            return [`${value} kg${detail ? ` (${detail})` : ""}`, "1RM estimat"];
+                          }}
+                          labelFormatter={(_l, payload: any) =>
+                            payload?.[0]?.payload?.date
+                              ? formatDate(payload[0].payload.date)
+                              : ""
+                          }
+                        />
+                        <Line
+                          type="monotone"
+                          dataKey="rm"
+                          name="1RM"
+                          stroke={color}
+                          strokeWidth={3}
+                          dot={{ r: 4, fill: color }}
+                        />
+                      </LineChart>
+                    </ResponsiveContainer>
+                  </CardContent>
+                </Card>
+              );
+            })
+          )}
         </TabsContent>
+
 
         <TabsContent value="distribucio" className="mt-4">
           <Card className="panel">
