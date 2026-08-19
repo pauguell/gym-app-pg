@@ -11,19 +11,13 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Trophy, TrendingUp, PieChart } from "lucide-react";
+import { Trophy, TrendingUp, PieChart, Dumbbell, LayoutGrid } from "lucide-react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { CATEGORY_ICONS } from "@/components/gym/category-icons";
 import {
   describeSet,
   estimate1RM,
@@ -32,13 +26,20 @@ import {
   type SetWithExercise,
 } from "@/lib/gym";
 
+/** Paleta amb 10 tons diferents derivats dels tokens de gràfic */
 const CHART_COLORS = [
   "var(--chart-1)",
   "var(--chart-2)",
   "var(--chart-3)",
   "var(--chart-4)",
   "var(--chart-5)",
+  "color-mix(in oklab, var(--chart-1) 55%, var(--foreground))",
+  "color-mix(in oklab, var(--chart-2) 55%, var(--background))",
+  "color-mix(in oklab, var(--chart-3) 55%, var(--foreground))",
+  "color-mix(in oklab, var(--chart-4) 55%, var(--background))",
+  "color-mix(in oklab, var(--chart-5) 55%, var(--foreground))",
 ];
+
 
 const MONTHS_SHORT = [
   "gen",
