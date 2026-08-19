@@ -272,15 +272,22 @@ export function Analysis({
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-9">
               {["all", ...categories].map((c) => {
                 const Icon = c === "all" ? LayoutGrid : (CATEGORY_ICONS[c] ?? Dumbbell);
-                const active = c === category;
+                const active = categoriesSelected.includes(c);
                 return (
                   <button
                     key={c}
                     type="button"
                     aria-pressed={active}
                     onClick={() => {
-                      setCategory(c);
-                      setExerciseIds([]);
+                      setCategoriesSelected((prev) => {
+                        if (c === "all") return ["all"];
+                        const withoutAll = prev.filter((x) => x !== "all");
+                        if (withoutAll.includes(c)) {
+                          const next = withoutAll.filter((x) => x !== c);
+                          return next.length ? next : ["all"];
+                        }
+                        return [...withoutAll, c];
+                      });
                     }}
                     className={`mx-auto flex aspect-square w-full max-w-[110px] flex-col items-center justify-center gap-1.5 rounded-xl border p-2 text-center transition-colors ${
                       active
