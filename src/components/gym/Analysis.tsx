@@ -5,12 +5,13 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  Legend,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
-import { Trophy, TrendingUp } from "lucide-react";
+import { Trophy, TrendingUp, PieChart } from "lucide-react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -27,10 +28,64 @@ import {
   describeSet,
   estimate1RM,
   formatDate,
-  setVolume,
   type Exercise,
   type SetWithExercise,
 } from "@/lib/gym";
+
+const CHART_COLORS = [
+  "var(--chart-1)",
+  "var(--chart-2)",
+  "var(--chart-3)",
+  "var(--chart-4)",
+  "var(--chart-5)",
+];
+
+const MONTHS_SHORT = [
+  "gen",
+  "feb",
+  "mar",
+  "abr",
+  "mai",
+  "jun",
+  "jul",
+  "ago",
+  "set",
+  "oct",
+  "nov",
+  "des",
+];
+
+function parseISO(iso: string): Date {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(y ?? 1970, (m ?? 1) - 1, d ?? 1);
+}
+
+/** Dilluns de la setmana d'una data ISO */
+function weekStart(iso: string): Date {
+  const date = parseISO(iso);
+  const day = (date.getDay() + 6) % 7;
+  date.setDate(date.getDate() - day);
+  return date;
+}
+
+function weekLabel(start: Date): string {
+  const end = new Date(start);
+  end.setDate(end.getDate() + 6);
+  const sameMonth = start.getMonth() === end.getMonth();
+  return sameMonth
+    ? `${start.getDate()}-${end.getDate()} ${MONTHS_SHORT[end.getMonth()]}`
+    : `${start.getDate()} ${MONTHS_SHORT[start.getMonth()]}-${end.getDate()} ${
+        MONTHS_SHORT[end.getMonth()]
+      }`;
+}
+
+const tooltipStyle = {
+  background: "var(--popover)",
+  border: "1px solid var(--border)",
+  borderRadius: "0.75rem",
+  color: "var(--popover-foreground)",
+  fontSize: "0.8rem",
+};
 
 export function Analysis({
   sets,
@@ -89,51 +144,67 @@ export function Analysis({
         entry.best1rm = rm;
         entry.best = s;
       }
-      if (!entry.last || s.performed_on > entry.last.performed_on) entry.last = s;
+      if (
+        !entry.last ||
+        s.performed_on > entry.last.performed_on ||
+        (s.performed_on === entry.last.performed_on && s.set_number >= entry.last.set_number)
+      ) {
+        entry.last = s;
+      }
       map.set(key, entry);
     }
     return [...map.values()].sort((a, b) => (b.best1rm ?? 0) - (a.best1rm ?? 0));
   }, [filtered]);
 
+  /** Evolució del 1RM: només exercicis de força */
+  const strengthSets = useMemo(
+    () => filtered.filter((s) => s.exercise?.exercise_type === "strength"),
+    [filtered],
+  );
+
   const evolution = useMemo(() => {
-    const map = new Map<string, { date: string; rm: number; volum: number; series: number }>();
-    for (const s of filtered) {
-      const entry = map.get(s.performed_on) ?? {
-        date: s.performed_on,
-        rm: 0,
-        volum: 0,
-        series: 0,
-      };
-      entry.rm = Math.max(entry.rm, estimate1RM(s.weight_kg, s.reps) ?? 0);
-      entry.volum += setVolume(s);
-      entry.series += 1;
-      map.set(s.performed_on, entry);
+    const map = new Map<
+      string,
+      { date: string; rm: number; weight: number | null; reps: number | null }
+    >();
+    for (const s of strengthSets) {
+      const rm = estimate1RM(s.weight_kg, s.reps);
+      if (rm == null) continue;
+      const entry = map.get(s.performed_on);
+      if (!entry || rm > entry.rm) {
+        map.set(s.performed_on, {
+          date: s.performed_on,
+          rm,
+          weight: s.weight_kg,
+          reps: s.reps,
+        });
+      }
     }
     return [...map.values()]
       .sort((a, b) => a.date.localeCompare(b.date))
       .map((d) => ({ ...d, label: formatDate(d.date).slice(0, 5) }));
-  }, [filtered]);
+  }, [strengthSets]);
 
-  const lastByExercise = useMemo(() => {
-    const map = new Map<string, SetWithExercise[]>();
-    for (const s of filtered) {
-      const list = map.get(s.exercise_id) ?? [];
-      list.push(s);
-      map.set(s.exercise_id, list);
+  /** Distribució muscular: sèries per setmana i grup muscular */
+  const distribution = useMemo(() => {
+    const rows = filtered.filter(
+      (s) =>
+        s.exercise?.exercise_type === "strength" || s.exercise?.exercise_type === "isometric",
+    );
+    const groups = [...new Set(rows.map((s) => s.exercise?.category ?? "Altres"))].sort();
+    const map = new Map<string, Record<string, number | string>>();
+    for (const s of rows) {
+      const start = weekStart(s.performed_on);
+      const key = start.toISOString().slice(0, 10);
+      const entry = map.get(key) ?? { key, label: weekLabel(start) };
+      const group = s.exercise?.category ?? "Altres";
+      entry[group] = ((entry[group] as number) ?? 0) + 1;
+      map.set(key, entry);
     }
-    return [...map.values()]
-      .map((list) => {
-        const lastDate = list.reduce((a, s) => (s.performed_on > a ? s.performed_on : a), "");
-        return {
-          date: lastDate,
-          name: list[0]?.exercise?.name ?? "—",
-          category: list[0]?.exercise?.category ?? "—",
-          sets: list
-            .filter((s) => s.performed_on === lastDate)
-            .sort((a, b) => a.set_number - b.set_number),
-        };
-      })
-      .sort((a, b) => b.date.localeCompare(a.date));
+    const data = [...map.values()].sort((a, b) =>
+      String(a["key"]).localeCompare(String(b["key"])),
+    );
+    return { data, groups };
   }, [filtered]);
 
   return (
@@ -186,14 +257,14 @@ export function Analysis({
 
       <Tabs defaultValue="records">
         <TabsList className="w-full">
-          <TabsTrigger value="records" className="flex-1">
-            <Trophy className="mr-2 h-4 w-4" /> Rècords
+          <TabsTrigger value="records" className="flex-1 px-2 text-xs sm:text-sm">
+            <Trophy className="mr-1 h-4 w-4 sm:mr-2" /> Rècords
           </TabsTrigger>
-          <TabsTrigger value="evolucio" className="flex-1">
-            <TrendingUp className="mr-2 h-4 w-4" /> Evolució
+          <TabsTrigger value="evolucio" className="flex-1 px-2 text-xs sm:text-sm">
+            <TrendingUp className="mr-1 h-4 w-4 sm:mr-2" /> Evolució
           </TabsTrigger>
-          <TabsTrigger value="ultims" className="flex-1">
-            Últims entrenaments
+          <TabsTrigger value="distribucio" className="flex-1 px-2 text-xs sm:text-sm">
+            <PieChart className="mr-1 h-4 w-4 sm:mr-2" /> Distribució
           </TabsTrigger>
         </TabsList>
 
@@ -221,10 +292,13 @@ export function Analysis({
                       </p>
                     )}
                   </div>
-                  <div className="flex items-center justify-between text-sm text-muted-foreground">
-                    <span>Últim: {r.last ? formatDate(r.last.performed_on) : "—"}</span>
-                    <span>{r.totalSets} sèries</span>
-                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    Última sèrie:{" "}
+                    <span className="font-medium text-foreground">
+                      {r.last ? describeSet(r.last) : "—"}
+                    </span>
+                    {r.last && ` · ${formatDate(r.last.performed_on)}`}
+                  </p>
                 </CardContent>
               </Card>
             ))}
@@ -237,89 +311,96 @@ export function Analysis({
         <TabsContent value="evolucio" className="mt-4 space-y-6">
           <Card className="panel">
             <CardHeader>
-              <CardTitle className="text-2xl">1RM estimat per dia</CardTitle>
+              <CardTitle className="text-xl sm:text-2xl">1RM estimat per dia</CardTitle>
             </CardHeader>
-            <CardContent className="h-72">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={evolution}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-                  <XAxis dataKey="label" stroke="var(--muted-foreground)" fontSize={12} />
-                  <YAxis stroke="var(--muted-foreground)" fontSize={12} unit=" kg" />
-                  <Tooltip
-                    contentStyle={{
-                      background: "var(--popover)",
-                      border: "1px solid var(--border)",
-                      borderRadius: "0.75rem",
-                      color: "var(--popover-foreground)",
-                    }}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="rm"
-                    name="1RM"
-                    stroke="var(--chart-1)"
-                    strokeWidth={3}
-                    dot={{ r: 4, fill: "var(--chart-1)" }}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
-            </CardContent>
-          </Card>
-
-          <Card className="panel">
-            <CardHeader>
-              <CardTitle className="text-2xl">Volum total per dia (kg)</CardTitle>
-            </CardHeader>
-            <CardContent className="h-72">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={evolution}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-                  <XAxis dataKey="label" stroke="var(--muted-foreground)" fontSize={12} />
-                  <YAxis stroke="var(--muted-foreground)" fontSize={12} />
-                  <Tooltip
-                    cursor={{ fill: "var(--secondary)" }}
-                    contentStyle={{
-                      background: "var(--popover)",
-                      border: "1px solid var(--border)",
-                      borderRadius: "0.75rem",
-                      color: "var(--popover-foreground)",
-                    }}
-                  />
-                  <Bar dataKey="volum" name="Volum" fill="var(--chart-2)" radius={[6, 6, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
+            <CardContent className="h-64 sm:h-72">
+              {evolution.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  Aquest gràfic només és rellevant per a exercicis de força. Selecciona un
+                  exercici de tipus Força per veure l'evolució del 1RM.
+                </p>
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={evolution} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+                    <XAxis dataKey="label" stroke="var(--muted-foreground)" fontSize={11} />
+                    <YAxis stroke="var(--muted-foreground)" fontSize={11} unit=" kg" width={56} />
+                    <Tooltip
+                      contentStyle={tooltipStyle}
+                      formatter={(value: number, _name, item: any) => {
+                        const p = item?.payload ?? {};
+                        const detail = [
+                          p.weight != null ? `${p.weight} kg` : null,
+                          p.reps != null ? `${p.reps} reps` : null,
+                        ]
+                          .filter(Boolean)
+                          .join(" x ");
+                        return [`${value} kg${detail ? ` (${detail})` : ""}`, "1RM estimat"];
+                      }}
+                      labelFormatter={(_l, payload: any) =>
+                        payload?.[0]?.payload?.date
+                          ? formatDate(payload[0].payload.date)
+                          : ""
+                      }
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="rm"
+                      name="1RM"
+                      stroke="var(--chart-1)"
+                      strokeWidth={3}
+                      dot={{ r: 4, fill: "var(--chart-1)" }}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
 
-        <TabsContent value="ultims" className="mt-4">
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {lastByExercise.map((item) => (
-              <Card key={item.name} className="panel">
-                <CardHeader className="pb-2">
-                  <div className="flex items-start justify-between gap-2">
-                    <CardTitle className="text-xl leading-tight">{item.name}</CardTitle>
-                    <Badge variant="outline">{item.category}</Badge>
-                  </div>
-                  <p className="text-xs text-muted-foreground">{formatDate(item.date)}</p>
-                </CardHeader>
-                <CardContent className="space-y-2">
-                  {item.sets.map((s) => (
-                    <div
-                      key={s.id}
-                      className="flex items-center justify-between rounded-lg bg-secondary/60 px-3 py-2 text-sm"
-                    >
-                      <span className="text-muted-foreground">Sèrie {s.set_number}</span>
-                      <span className="font-medium">{describeSet(s)}</span>
-                    </div>
-                  ))}
-                </CardContent>
-              </Card>
-            ))}
-            {lastByExercise.length === 0 && (
-              <p className="text-sm text-muted-foreground">Cap dada amb aquests filtres.</p>
-            )}
-          </div>
+        <TabsContent value="distribucio" className="mt-4">
+          <Card className="panel">
+            <CardHeader>
+              <CardTitle className="text-xl sm:text-2xl">
+                Equilibri de grups musculars
+              </CardTitle>
+              <p className="text-xs text-muted-foreground">
+                Sèries per setmana (força i isomètrics)
+              </p>
+            </CardHeader>
+            <CardContent className="h-72 sm:h-80">
+              {distribution.data.length === 0 ? (
+                <p className="text-sm text-muted-foreground">Cap dada amb aquests filtres.</p>
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart
+                    data={distribution.data}
+                    margin={{ top: 8, right: 8, left: -20, bottom: 0 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+                    <XAxis
+                      dataKey="label"
+                      stroke="var(--muted-foreground)"
+                      fontSize={10}
+                      interval="preserveStartEnd"
+                    />
+                    <YAxis stroke="var(--muted-foreground)" fontSize={11} allowDecimals={false} />
+                    <Tooltip cursor={{ fill: "var(--secondary)" }} contentStyle={tooltipStyle} />
+                    <Legend wrapperStyle={{ fontSize: "0.7rem" }} />
+                    {distribution.groups.map((g, i) => (
+                      <Bar
+                        key={g}
+                        dataKey={g}
+                        stackId="a"
+                        fill={CHART_COLORS[i % CHART_COLORS.length] ?? "var(--chart-1)"}
+                        radius={i === distribution.groups.length - 1 ? [6, 6, 0, 0] : 0}
+                      />
+                    ))}
+                  </BarChart>
+                </ResponsiveContainer>
+              )}
+            </CardContent>
+          </Card>
         </TabsContent>
       </Tabs>
     </div>
