@@ -133,10 +133,11 @@ export function Analysis({
     () =>
       sets.filter(
         (s) =>
-          (category === "all" || s.exercise?.category === category) &&
+          (categoriesSelected.includes("all") ||
+            categoriesSelected.includes(s.exercise?.category ?? "")) &&
           (exerciseIds.length === 0 || exerciseIds.includes(s.exercise_id)),
       ),
-    [sets, category, exerciseIds],
+    [sets, categoriesSelected, exerciseIds],
   );
 
 
