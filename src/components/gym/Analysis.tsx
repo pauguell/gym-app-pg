@@ -115,9 +115,13 @@ export function Analysis({
   const visibleExercises = useMemo(
     () =>
       exercises
-        .filter((e) => category === "all" || e.category === category)
+        .filter(
+          (e) =>
+            categoriesSelected.includes("all") ||
+            categoriesSelected.includes(e.category),
+        )
         .sort((a, b) => a.name.localeCompare(b.name)),
-    [exercises, category],
+    [exercises, categoriesSelected],
   );
 
   const toggleExercise = (id: string) =>
