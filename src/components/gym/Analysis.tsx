@@ -11,7 +11,16 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Trophy, TrendingUp, PieChart, Dumbbell, LayoutGrid } from "lucide-react";
+import {
+  Trophy,
+  TrendingUp,
+  PieChart,
+  Dumbbell,
+  LayoutGrid,
+  ChevronDown,
+  ChevronUp,
+  CheckSquare,
+} from "lucide-react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -101,6 +110,7 @@ export function Analysis({
   );
   const [category, setCategory] = useState("all");
   const [exerciseIds, setExerciseIds] = useState<string[]>([]);
+  const [filtersOpen, setFiltersOpen] = useState(true);
 
   const visibleExercises = useMemo(
     () =>
@@ -232,67 +242,115 @@ export function Analysis({
   return (
     <div className="space-y-6">
       <Card className="panel">
-        <CardHeader>
+        <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
           <CardTitle className="text-2xl">Filtres</CardTitle>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setFiltersOpen((o) => !o)}
+            aria-expanded={filtersOpen}
+            className="shrink-0"
+          >
+            {filtersOpen ? (
+              <>
+                <ChevronUp className="mr-1 h-4 w-4" /> Plegar
+              </>
+            ) : (
+              <>
+                <ChevronDown className="mr-1 h-4 w-4" /> Desplegar
+              </>
+            )}
+          </Button>
         </CardHeader>
-        <CardContent className="space-y-5">
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-9">
-            {["all", ...categories].map((c) => {
-              const Icon = c === "all" ? LayoutGrid : (CATEGORY_ICONS[c] ?? Dumbbell);
-              const active = c === category;
-              return (
-                <button
-                  key={c}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => {
-                    setCategory(c);
-                    setExerciseIds([]);
-                  }}
-                  className={`mx-auto flex aspect-square w-full max-w-[110px] flex-col items-center justify-center gap-1.5 rounded-xl border p-2 text-center transition-colors ${
-                    active
-                      ? "border-primary bg-primary/15 text-foreground"
-                      : "border-border/60 text-muted-foreground hover:border-primary/50 hover:text-foreground"
-                  }`}
-                >
-                  <Icon className={`h-6 w-6 ${active ? "text-primary" : ""}`} />
-                  <span className="text-[11px] leading-tight">{c === "all" ? "Tots" : c}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-sm text-muted-foreground">Exercicis</p>
-              {exerciseIds.length > 0 && (
-                <Button variant="ghost" size="sm" onClick={() => setExerciseIds([])}>
-                  Netejar
-                </Button>
-              )}
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {visibleExercises.map((e) => {
-                const active = exerciseIds.includes(e.id);
+        {filtersOpen ? (
+          <CardContent className="space-y-5 pt-2">
+            <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-9">
+              {["all", ...categories].map((c) => {
+                const Icon = c === "all" ? LayoutGrid : (CATEGORY_ICONS[c] ?? Dumbbell);
+                const active = c === category;
                 return (
                   <button
-                    key={e.id}
+                    key={c}
                     type="button"
                     aria-pressed={active}
-                    onClick={() => toggleExercise(e.id)}
-                    className={`rounded-full border px-3 py-1.5 text-xs transition-colors ${
+                    onClick={() => {
+                      setCategory(c);
+                      setExerciseIds([]);
+                    }}
+                    className={`mx-auto flex aspect-square w-full max-w-[110px] flex-col items-center justify-center gap-1.5 rounded-xl border p-2 text-center transition-colors ${
                       active
                         ? "border-primary bg-primary/15 text-foreground"
                         : "border-border/60 text-muted-foreground hover:border-primary/50 hover:text-foreground"
                     }`}
                   >
-                    {e.name}
+                    <Icon className={`h-6 w-6 ${active ? "text-primary" : ""}`} />
+                    <span className="text-[11px] leading-tight">{c === "all" ? "Tots" : c}</span>
                   </button>
                 );
               })}
             </div>
-          </div>
-        </CardContent>
+
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-sm text-muted-foreground">Exercicis</p>
+                <div className="flex items-center gap-1">
+                  {visibleExercises.length > 0 && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() =>
+                        setExerciseIds((prev) => {
+                          const ids = visibleExercises.map((e) => e.id);
+                          const allSelected = ids.every((id) => prev.includes(id));
+                          if (allSelected) return prev.filter((id) => !ids.includes(id));
+                          return [...new Set([...prev, ...ids])];
+                        })
+                      }
+                      disabled={visibleExercises.length === 0}
+                    >
+                      <CheckSquare className="mr-1 h-4 w-4" />
+                      Tots
+                    </Button>
+                  )}
+                  {exerciseIds.length > 0 && (
+                    <Button variant="ghost" size="sm" onClick={() => setExerciseIds([])}>
+                      Netejar
+                    </Button>
+                  )}
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {visibleExercises.map((e) => {
+                  const active = exerciseIds.includes(e.id);
+                  return (
+                    <button
+                      key={e.id}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => toggleExercise(e.id)}
+                      className={`rounded-full border px-3 py-1.5 text-xs transition-colors ${
+                        active
+                          ? "border-primary bg-primary/15 text-foreground"
+                          : "border-border/60 text-muted-foreground hover:border-primary/50 hover:text-foreground"
+                      }`}
+                    >
+                      {e.name}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </CardContent>
+        ) : (
+          <CardContent className="pb-4 pt-2">
+            <p className="text-sm text-muted-foreground">
+              {category === "all"
+                ? "Tots els grups musculars"
+                : `Grup: ${category}`}
+              {exerciseIds.length > 0 && ` · ${exerciseIds.length} exercici${exerciseIds.length === 1 ? "" : "s"} seleccionat${exerciseIds.length === 1 ? "" : "s"}`}
+            </p>
+          </CardContent>
+        )}
       </Card>
 
 
