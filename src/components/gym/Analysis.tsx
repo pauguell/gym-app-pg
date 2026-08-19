@@ -223,47 +223,66 @@ export function Analysis({
         <CardHeader>
           <CardTitle className="text-2xl">Filtres</CardTitle>
         </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-2">
-            <Label>Categoria</Label>
-            <Select
-              value={category}
-              onValueChange={(v) => {
-                setCategory(v);
-                setExerciseId("all");
-              }}
-            >
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Totes les categories</SelectItem>
-                {categories.map((c) => (
-                  <SelectItem key={c} value={c}>
-                    {c}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+        <CardContent className="space-y-5">
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-9">
+            {["all", ...categories].map((c) => {
+              const Icon = c === "all" ? LayoutGrid : (CATEGORY_ICONS[c] ?? Dumbbell);
+              const active = c === category;
+              return (
+                <button
+                  key={c}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => {
+                    setCategory(c);
+                    setExerciseIds([]);
+                  }}
+                  className={`mx-auto flex aspect-square w-full max-w-[110px] flex-col items-center justify-center gap-1.5 rounded-xl border p-2 text-center transition-colors ${
+                    active
+                      ? "border-primary bg-primary/15 text-foreground"
+                      : "border-border/60 text-muted-foreground hover:border-primary/50 hover:text-foreground"
+                  }`}
+                >
+                  <Icon className={`h-6 w-6 ${active ? "text-primary" : ""}`} />
+                  <span className="text-[11px] leading-tight">{c === "all" ? "Tots" : c}</span>
+                </button>
+              );
+            })}
           </div>
+
           <div className="space-y-2">
-            <Label>Exercici</Label>
-            <Select value={exerciseId} onValueChange={setExerciseId}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Tots els exercicis</SelectItem>
-                {visibleExercises.map((e) => (
-                  <SelectItem key={e.id} value={e.id}>
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-sm text-muted-foreground">Exercicis</p>
+              {exerciseIds.length > 0 && (
+                <Button variant="ghost" size="sm" onClick={() => setExerciseIds([])}>
+                  Netejar
+                </Button>
+              )}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {visibleExercises.map((e) => {
+                const active = exerciseIds.includes(e.id);
+                return (
+                  <button
+                    key={e.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => toggleExercise(e.id)}
+                    className={`rounded-full border px-3 py-1.5 text-xs transition-colors ${
+                      active
+                        ? "border-primary bg-primary/15 text-foreground"
+                        : "border-border/60 text-muted-foreground hover:border-primary/50 hover:text-foreground"
+                    }`}
+                  >
                     {e.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </CardContent>
       </Card>
+
 
       <Tabs defaultValue="records">
         <TabsList className="w-full">
