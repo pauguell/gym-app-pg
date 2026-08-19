@@ -57,7 +57,7 @@ const MONTHS_SHORT = [
 
 function parseISO(iso: string): Date {
   const [y, m, d] = iso.split("-").map(Number);
-  return new Date(y, (m ?? 1) - 1, d ?? 1);
+  return new Date(y ?? 1970, (m ?? 1) - 1, d ?? 1);
 }
 
 /** Dilluns de la setmana d'una data ISO */
@@ -202,7 +202,7 @@ export function Analysis({
       map.set(key, entry);
     }
     const data = [...map.values()].sort((a, b) =>
-      String(a.key).localeCompare(String(b.key)),
+      String(a["key"]).localeCompare(String(b["key"])),
     );
     return { data, groups };
   }, [filtered]);
@@ -393,7 +393,7 @@ export function Analysis({
                         dataKey={g}
                         stackId="a"
                         fill={CHART_COLORS[i % CHART_COLORS.length]}
-                        radius={i === distribution.groups.length - 1 ? [6, 6, 0, 0] : undefined}
+                        radius={i === distribution.groups.length - 1 ? [6, 6, 0, 0] : 0}
                       />
                     ))}
                   </BarChart>
