@@ -63,13 +63,20 @@ function DayExerciseCard({
   performedOn,
   onChanged,
   onDelete,
+  index,
+  total,
+  onMove,
 }: {
   name: string;
   list: SetWithExercise[];
   performedOn: string;
   onChanged: () => void;
   onDelete: (id: string) => void;
+  index: number;
+  total: number;
+  onMove: (direction: "up" | "down") => void;
 }) {
+
   const queryClient = useQueryClient();
   const [showForm, setShowForm] = useState(false);
   const [row, setRow] = useState<Row>({ ...emptyRow });
