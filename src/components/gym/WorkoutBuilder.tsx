@@ -49,6 +49,7 @@ export function WorkoutBuilder({ exercises }: { exercises: Exercise[] }) {
   const [editing, setEditing] = useState<null | { id: string | null }>(null);
   const [name, setName] = useState("");
   const [items, setItems] = useState<DraftItem[]>([]);
+  const [pending, setPending] = useState<DraftItem | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<WorkoutPlan | null>(null);
 
   const closeForm = () => {
