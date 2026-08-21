@@ -640,13 +640,15 @@ export function CalendarView({
           ) : (
             <ul className="space-y-4">
               {grouped.map(([name, list], index) => {
-                const exerciseIds = grouped.map(([_, itemList]) => itemList[0]?.exercise_id ?? "");
+                const exerciseIds = grouped
+                  .map(([_, itemList]) => itemList[0]?.exercise_id)
+                  .filter((id): id is string => !!id);
                 const handleMove = (direction: "up" | "down") => {
                   const newIds = [...exerciseIds];
                   const targetIndex = direction === "up" ? index - 1 : index + 1;
                   if (targetIndex < 0 || targetIndex >= newIds.length) return;
-                  const temp = newIds[index];
-                  newIds[index] = newIds[targetIndex];
+                  const temp = newIds[index]!;
+                  newIds[index] = newIds[targetIndex]!;
                   newIds[targetIndex] = temp;
                   reorderMutation.mutate({ exerciseIds: newIds });
                 };
@@ -664,6 +666,7 @@ export function CalendarView({
                   />
                 );
               })}
+
             </ul>
 
           )}
