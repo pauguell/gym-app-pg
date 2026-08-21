@@ -117,16 +117,19 @@ export async function updateDayExerciseOrder(
 ) {
   const validIds = exerciseIds.filter((id): id is string => !!id);
   if (!validIds.length) return;
-  for (let i = 0; i < validIds.length; i++) {
+  let position = 0;
+  for (const exerciseId of validIds) {
     const { error: updErr } = await supabase
       .from("day_exercise_orders")
-      .update({ position: i })
+      .update({ position })
       .eq("user_id", userId)
       .eq("performed_on", performedOn)
-      .eq("exercise_id", validIds[i]);
+      .eq("exercise_id", exerciseId);
     if (updErr) throw updErr;
+    position += 1;
   }
 }
+
 
 
 
