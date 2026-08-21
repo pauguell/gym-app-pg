@@ -115,8 +115,9 @@ function GymHub() {
         ) : (
           <>
             <TabsContent value="calendari">
-              <CalendarView sets={sets} exercises={exercises} />
+              <CalendarView sets={sets} exercises={exercises} dayOrders={dayOrders} />
             </TabsContent>
+
 
             <TabsContent value="analisi">
               <Analysis sets={sets} exercises={exercises} />
