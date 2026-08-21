@@ -56,11 +56,13 @@ export function WorkoutBuilder({ exercises }: { exercises: Exercise[] }) {
     setEditing(null);
     setName("");
     setItems([]);
+    setPending(null);
   };
 
   const startNew = () => {
     setName("");
     setItems([]);
+    setPending(null);
     setEditing({ id: null });
   };
 
@@ -74,6 +76,7 @@ export function WorkoutBuilder({ exercises }: { exercises: Exercise[] }) {
         set_count: it.set_count,
       })),
     );
+    setPending(null);
     setEditing({ id: plan.id });
   };
 
