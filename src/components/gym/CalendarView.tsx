@@ -178,8 +178,34 @@ function DayExerciseCard({
           <Dumbbell className="h-4 w-4 text-primary" />
           {name}
         </p>
-        <Badge variant="outline">{list[0]?.exercise?.category}</Badge>
+        <div className="flex items-center gap-1">
+          <div className="flex items-center rounded-md border border-border bg-background/60">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-7 w-7 rounded-none rounded-l-md"
+              aria-label={`Pujar ${name}`}
+              disabled={index === 0}
+              onClick={() => onMove("up")}
+            >
+              <ArrowUp className="h-4 w-4 text-primary" />
+            </Button>
+            <div className="h-4 w-px bg-border" />
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-7 w-7 rounded-none rounded-r-md"
+              aria-label={`Baixar ${name}`}
+              disabled={index === total - 1}
+              onClick={() => onMove("down")}
+            >
+              <ArrowDown className="h-4 w-4 text-primary" />
+            </Button>
+          </div>
+          <Badge variant="outline">{list[0]?.exercise?.category}</Badge>
+        </div>
       </div>
+
 
       <div className="grid gap-2 sm:grid-cols-2">
         {list.map((s) =>
