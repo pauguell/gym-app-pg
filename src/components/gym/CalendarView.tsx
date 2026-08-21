@@ -398,7 +398,6 @@ export function CalendarView({
   const [importOpen, setImportOpen] = useState(false);
 
   const removeMutation = useMutation({
-
     mutationFn: deleteSet,
     onSuccess: () => {
       toast.success("Registre eliminat");
@@ -406,6 +405,18 @@ export function CalendarView({
     },
     onError: (e: Error) => toast.error(e.message),
   });
+
+  const reorderMutation = useMutation({
+    mutationFn: async ({ exerciseIds }: { exerciseIds: string[] }) => {
+      if (!user) throw new Error("Has d'iniciar sessió.");
+      await updateDayExerciseOrder(user.id, selected, exerciseIds);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["day-orders"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
 
   const plansQuery = useQuery({
     queryKey: ["workout-plans"],
