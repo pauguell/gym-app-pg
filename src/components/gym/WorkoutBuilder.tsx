@@ -49,17 +49,20 @@ export function WorkoutBuilder({ exercises }: { exercises: Exercise[] }) {
   const [editing, setEditing] = useState<null | { id: string | null }>(null);
   const [name, setName] = useState("");
   const [items, setItems] = useState<DraftItem[]>([]);
+  const [pending, setPending] = useState<DraftItem | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<WorkoutPlan | null>(null);
 
   const closeForm = () => {
     setEditing(null);
     setName("");
     setItems([]);
+    setPending(null);
   };
 
   const startNew = () => {
     setName("");
     setItems([]);
+    setPending(null);
     setEditing({ id: null });
   };
 
@@ -73,6 +76,7 @@ export function WorkoutBuilder({ exercises }: { exercises: Exercise[] }) {
         set_count: it.set_count,
       })),
     );
+    setPending(null);
     setEditing({ id: plan.id });
   };
 
@@ -103,24 +107,29 @@ export function WorkoutBuilder({ exercises }: { exercises: Exercise[] }) {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const clamp = (n: number) => Math.max(1, Math.min(20, n));
+
+  // Selecció única: només un exercici "pendent" a la vegada.
   const pickExercise = (e: Exercise) => {
-    setItems((prev) => {
-      if (prev.some((it) => it.exercise_id === e.id)) {
-        return prev.filter((it) => it.exercise_id !== e.id);
-      }
-      return [
-        ...prev,
-        { exercise_id: e.id, name: e.name, category: e.category, set_count: 3 },
-      ];
-    });
+    setPending((prev) =>
+      prev && prev.exercise_id === e.id
+        ? null
+        : { exercise_id: e.id, name: e.name, category: e.category, set_count: 3 },
+    );
+  };
+
+  const addPending = () => {
+    if (!pending) return;
+    setItems((prev) =>
+      prev.some((it) => it.exercise_id === pending.exercise_id) ? prev : [...prev, pending],
+    );
+    setPending(null);
   };
 
   const changeCount = (id: string, delta: number) =>
     setItems((prev) =>
       prev.map((it) =>
-        it.exercise_id === id
-          ? { ...it, set_count: Math.max(1, Math.min(20, it.set_count + delta)) }
-          : it,
+        it.exercise_id === id ? { ...it, set_count: clamp(it.set_count + delta) } : it,
       ),
     );
 
@@ -128,7 +137,7 @@ export function WorkoutBuilder({ exercises }: { exercises: Exercise[] }) {
     setItems((prev) =>
       prev.map((it) =>
         it.exercise_id === id
-          ? { ...it, set_count: value === "" ? 1 : Math.max(1, Math.min(20, Number(value) || 1)) }
+          ? { ...it, set_count: value === "" ? 1 : clamp(Number(value) || 1) }
           : it,
       ),
     );
@@ -227,9 +236,63 @@ export function WorkoutBuilder({ exercises }: { exercises: Exercise[] }) {
             <ExerciseFilter
               exercises={exercises}
               onPick={pickExercise}
-              selectedIds={items.map((it) => it.exercise_id)}
-              title="Tria els exercicis"
+              selectedIds={pending ? [pending.exercise_id] : []}
+              title="Tria un exercici"
             />
+
+            {pending && (
+              <div className="flex flex-wrap items-center gap-2 rounded-lg border border-primary/50 bg-primary/5 p-3">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-medium">{pending.name}</p>
+                  <p className="text-xs text-muted-foreground">{pending.category}</p>
+                </div>
+                <div className="flex items-center gap-1">
+                  <Button
+                    variant="secondary"
+                    size="icon"
+                    className="h-8 w-8"
+                    aria-label="Menys sèries"
+                    onClick={() =>
+                      setPending((p) => (p ? { ...p, set_count: clamp(p.set_count - 1) } : p))
+                    }
+                  >
+                    <Minus className="h-4 w-4" />
+                  </Button>
+                  <Input
+                    className="h-8 w-14 text-center"
+                    inputMode="numeric"
+                    value={pending.set_count}
+                    aria-label="Sèries previstes"
+                    onChange={(e) =>
+                      setPending((p) =>
+                        p
+                          ? {
+                              ...p,
+                              set_count:
+                                e.target.value === "" ? 1 : clamp(Number(e.target.value) || 1),
+                            }
+                          : p,
+                      )
+                    }
+                  />
+                  <Button
+                    variant="secondary"
+                    size="icon"
+                    className="h-8 w-8"
+                    aria-label="Més sèries"
+                    onClick={() =>
+                      setPending((p) => (p ? { ...p, set_count: clamp(p.set_count + 1) } : p))
+                    }
+                  >
+                    <Plus className="h-4 w-4" />
+                  </Button>
+                </div>
+                <Button onClick={addPending}>
+                  <Save className="mr-2 h-4 w-4" /> Afegir al workout
+                </Button>
+              </div>
+            )}
+
 
             <div className="space-y-2">
               <p className="text-sm text-muted-foreground">Exercicis del workout</p>
