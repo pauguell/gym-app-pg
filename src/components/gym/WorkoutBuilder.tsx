@@ -236,9 +236,63 @@ export function WorkoutBuilder({ exercises }: { exercises: Exercise[] }) {
             <ExerciseFilter
               exercises={exercises}
               onPick={pickExercise}
-              selectedIds={items.map((it) => it.exercise_id)}
-              title="Tria els exercicis"
+              selectedIds={pending ? [pending.exercise_id] : []}
+              title="Tria un exercici"
             />
+
+            {pending && (
+              <div className="flex flex-wrap items-center gap-2 rounded-lg border border-primary/50 bg-primary/5 p-3">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-medium">{pending.name}</p>
+                  <p className="text-xs text-muted-foreground">{pending.category}</p>
+                </div>
+                <div className="flex items-center gap-1">
+                  <Button
+                    variant="secondary"
+                    size="icon"
+                    className="h-8 w-8"
+                    aria-label="Menys sèries"
+                    onClick={() =>
+                      setPending((p) => (p ? { ...p, set_count: clamp(p.set_count - 1) } : p))
+                    }
+                  >
+                    <Minus className="h-4 w-4" />
+                  </Button>
+                  <Input
+                    className="h-8 w-14 text-center"
+                    inputMode="numeric"
+                    value={pending.set_count}
+                    aria-label="Sèries previstes"
+                    onChange={(e) =>
+                      setPending((p) =>
+                        p
+                          ? {
+                              ...p,
+                              set_count:
+                                e.target.value === "" ? 1 : clamp(Number(e.target.value) || 1),
+                            }
+                          : p,
+                      )
+                    }
+                  />
+                  <Button
+                    variant="secondary"
+                    size="icon"
+                    className="h-8 w-8"
+                    aria-label="Més sèries"
+                    onClick={() =>
+                      setPending((p) => (p ? { ...p, set_count: clamp(p.set_count + 1) } : p))
+                    }
+                  >
+                    <Plus className="h-4 w-4" />
+                  </Button>
+                </div>
+                <Button onClick={addPending}>
+                  <Save className="mr-2 h-4 w-4" /> Afegir al workout
+                </Button>
+              </div>
+            )}
+
 
             <div className="space-y-2">
               <p className="text-sm text-muted-foreground">Exercicis del workout</p>
