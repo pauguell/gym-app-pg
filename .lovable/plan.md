@@ -56,7 +56,7 @@ Al creador de workouts, el filtre passarà a mode "selecció única": en clicar 
 
 ## 5. Importació més ràpida (punt 5)
 
-Ara la importació fa una consulta del pla i després una crida d'inserció per cada exercici, en sèrie. Es canviarà per: una sola lectura dels ítems del pla i **una sola inserció** amb totes les sèries buides de cop, i invalidació única de la cache del calendari.
+Ara la importació fa una consulta del pla i després una crida d'inserció per cada exercici, en sèrie. Es canviarà per l'opció més ràpida però segura: **una sola lectura** dels ítems del pla (només l'ítem i el seu `exercise_id`, sense tornar a carregar tots els plans) i **una sola inserció en bloc** de totes les sèries buides, de manera que o s'insereix tot o no s'insereix res. El `set_number` de cada sèrie es calcula a partir de les sèries que ja hi ha al dia (dades que el Calendari ja té en memòria), evitant consultes extra. Els workouts es precarreguen en obrir el diàleg d'importació perquè la llista aparegui a l'instant, es bloqueja el botó mentre s'importa per evitar duplicats per doble clic, i al final es fa una única invalidació de la cache del calendari amb missatge d'error clar si alguna cosa falla.
 
 ## Detalls tècnics
 
