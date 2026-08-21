@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, Moon, Dumbbell, Trash2, PlusCircle, X, Copy, Save, Activity, CalendarDays, Pencil, ClipboardList } from "lucide-react";
+import { ChevronLeft, ChevronRight, Moon, Dumbbell, Trash2, PlusCircle, X, Copy, Save, Activity, CalendarDays, Pencil, ClipboardList, ArrowUp, ArrowDown } from "lucide-react";
 import { toast } from "sonner";
 
 
@@ -28,9 +28,14 @@ import {
   formatDate,
   setVolume,
   toISODate,
+  updateDayExerciseOrder,
+  ensureDayExerciseOrder,
   type Exercise,
   type SetWithExercise,
+  type DayExerciseOrder,
 } from "@/lib/gym";
+import { useAuth } from "@/hooks/useAuth";
+
 
 type Row = { weight: string; reps: string; duration: string };
 
