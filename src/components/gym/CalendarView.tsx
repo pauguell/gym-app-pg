@@ -505,8 +505,27 @@ export function CalendarView({
     return groups.map((g) => [g.name, g.list] as [string, SetWithExercise[]]);
   }, [dayySets, orderForDay]);
 
+  // Inicialitza l'ordre per a exercicis antics que encara no en tinguin.
+  useEffect(() => {
+    if (!user || !dayySets.length) return;
+    const existing = new Set(orderForDay.keys());
+    const missing = dayySets
+      .map((s) => s.exercise_id)
+      .filter((id, i, arr) => !existing.has(id) && arr.indexOf(id) === i);
+    if (!missing.length) return;
+    const base = Math.max(0, ...orderForDay.values()) + 1;
+    Promise.all(
+      missing.map((exerciseId, i) =>
+        ensureDayExerciseOrder(user.id, selected, exerciseId, base + i),
+      ),
+    )
+      .then(() => queryClient.invalidateQueries({ queryKey: ["day-orders"] }))
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selected, user?.id, dayySets.length]);
 
   const dayVolume = dayySets.reduce((acc, s) => acc + setVolume(s), 0);
+
   const dayMinutes = dayySets.reduce((acc, s) => acc + (s.duration_min ?? 0), 0);
 
   return (
