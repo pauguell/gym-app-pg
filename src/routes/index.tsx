@@ -51,9 +51,16 @@ function GymHub() {
     queryFn: fetchSets,
     enabled: !!user,
   });
+  const dayOrdersQuery = useQuery({
+    queryKey: ["day-orders", user?.id],
+    queryFn: () => fetchDayExerciseOrders(user?.id ?? ""),
+    enabled: !!user,
+  });
 
   const exercises = exercisesQuery.data ?? [];
   const sets = useMemo(() => setsQuery.data ?? [], [setsQuery.data]);
+  const dayOrders = useMemo(() => dayOrdersQuery.data ?? [], [dayOrdersQuery.data]);
+
 
 
   const loading = exercisesQuery.isLoading || setsQuery.isLoading;
