@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, Moon, Dumbbell, Trash2, PlusCircle, X, Copy, Save, Activity, CalendarDays, Pencil } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ChevronLeft, ChevronRight, Moon, Dumbbell, Trash2, PlusCircle, X, Copy, Save, Activity, CalendarDays, Pencil, ClipboardList } from "lucide-react";
 import { toast } from "sonner";
 
 
@@ -9,7 +9,15 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { LogForm } from "@/components/gym/LogForm";
+import { applyWorkoutPlan, fetchWorkoutPlans } from "@/lib/workouts";
 import {
   addSet,
   deleteSet,
@@ -346,11 +354,28 @@ export function CalendarView({
   const [cursor, setCursor] = useState(new Date(today.getFullYear(), today.getMonth(), 1));
   const [selected, setSelected] = useState<string>(toISODate(today));
   const [showForm, setShowForm] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
 
   const removeMutation = useMutation({
     mutationFn: deleteSet,
     onSuccess: () => {
       toast.success("Registre eliminat");
+      queryClient.invalidateQueries();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const plansQuery = useQuery({
+    queryKey: ["workout-plans"],
+    queryFn: fetchWorkoutPlans,
+    enabled: importOpen,
+  });
+
+  const importMutation = useMutation({
+    mutationFn: (planId: string) => applyWorkoutPlan(planId, selected),
+    onSuccess: () => {
+      toast.success("Workout importat al dia seleccionat");
+      setImportOpen(false);
       queryClient.invalidateQueries();
     },
     onError: (e: Error) => toast.error(e.message),
@@ -543,10 +568,57 @@ export function CalendarView({
               </Button>
             </div>
           ) : (
-            <Button className="w-full" size="lg" onClick={() => setShowForm(true)}>
-              <PlusCircle className="mr-2 h-4 w-4" /> Registrar exercici / sèries
-            </Button>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <Button className="w-full" size="lg" onClick={() => setShowForm(true)}>
+                <PlusCircle className="mr-2 h-4 w-4" /> Registrar exercici / sèries
+              </Button>
+              <Button
+                variant="secondary"
+                className="w-full"
+                size="lg"
+                onClick={() => setImportOpen(true)}
+              >
+                <ClipboardList className="mr-2 h-4 w-4" /> Importar workout
+              </Button>
+            </div>
           )}
+
+          <Dialog open={importOpen} onOpenChange={setImportOpen}>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Importar workout</DialogTitle>
+                <DialogDescription>
+                  Es crearan les sèries previstes (buides) al dia {formatDate(selected)}.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="space-y-2">
+                {plansQuery.isLoading ? (
+                  <p className="text-sm text-muted-foreground">Carregant workouts…</p>
+                ) : (plansQuery.data ?? []).length === 0 ? (
+                  <p className="text-sm text-muted-foreground">
+                    Encara no tens cap workout creat. Crea'n un a la pestanya Exercicis →
+                    Workouts.
+                  </p>
+                ) : (
+                  (plansQuery.data ?? []).map((plan) => (
+                    <button
+                      key={plan.id}
+                      type="button"
+                      disabled={importMutation.isPending}
+                      onClick={() => importMutation.mutate(plan.id)}
+                      className="w-full rounded-lg border border-border/60 p-3 text-left transition-colors hover:border-primary/60 hover:bg-primary/10"
+                    >
+                      <p className="font-medium">{plan.name}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {plan.items.length} exercici{plan.items.length === 1 ? "" : "s"} ·{" "}
+                        {plan.items.reduce((acc, it) => acc + it.set_count, 0)} sèries
+                      </p>
+                    </button>
+                  ))
+                )}
+              </div>
+            </DialogContent>
+          </Dialog>
         </CardContent>
       </Card>
     </div>

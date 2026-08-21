@@ -1,13 +1,14 @@
 import { Navigate, createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
-import { CalendarDays, Dumbbell, BarChart3 } from "lucide-react";
+import { CalendarDays, Dumbbell, BarChart3, ClipboardList } from "lucide-react";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CalendarView } from "@/components/gym/CalendarView";
 import { Analysis } from "@/components/gym/Analysis";
 import { ExerciseManager } from "@/components/gym/ExerciseManager";
+import { WorkoutBuilder } from "@/components/gym/WorkoutBuilder";
 import { UserNameBadge } from "@/components/gym/UserNameBadge";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
@@ -114,7 +115,24 @@ function GymHub() {
             </TabsContent>
 
             <TabsContent value="exercicis">
-              <ExerciseManager exercises={exercises} />
+              <Tabs defaultValue="llista" className="space-y-4">
+                <TabsList className="grid w-full grid-cols-2">
+                  <TabsTrigger value="llista">
+                    <Dumbbell className="mr-2 h-4 w-4" />
+                    Llista d'exercicis
+                  </TabsTrigger>
+                  <TabsTrigger value="workouts">
+                    <ClipboardList className="mr-2 h-4 w-4" />
+                    Workouts
+                  </TabsTrigger>
+                </TabsList>
+                <TabsContent value="llista">
+                  <ExerciseManager exercises={exercises} />
+                </TabsContent>
+                <TabsContent value="workouts">
+                  <WorkoutBuilder exercises={exercises} />
+                </TabsContent>
+              </Tabs>
             </TabsContent>
           </>
         )}
