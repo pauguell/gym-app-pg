@@ -198,6 +198,7 @@ export type NewSetInput = {
 
 export async function addSets(input: NewSetInput) {
   const userId = await requireUserId();
+  await ensureDayExerciseOrder(userId, input.performedOn, input.exerciseId);
   const rows = input.sets.map((s, i) => ({
     user_id: userId,
     exercise_id: input.exerciseId,
@@ -218,6 +219,7 @@ export async function addSet(
   values: { weight_kg: number | null; reps: number | null; duration_min: number | null },
 ) {
   const userId = await requireUserId();
+  await ensureDayExerciseOrder(userId, performedOn, exerciseId);
   const { error } = await supabase.from("workout_sets").insert({
     user_id: userId,
     exercise_id: exerciseId,
@@ -229,6 +231,7 @@ export async function addSet(
   });
   if (error) throw error;
 }
+
 
 export async function createExercise(
   name: string,
