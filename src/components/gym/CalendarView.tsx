@@ -354,11 +354,28 @@ export function CalendarView({
   const [cursor, setCursor] = useState(new Date(today.getFullYear(), today.getMonth(), 1));
   const [selected, setSelected] = useState<string>(toISODate(today));
   const [showForm, setShowForm] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
 
   const removeMutation = useMutation({
     mutationFn: deleteSet,
     onSuccess: () => {
       toast.success("Registre eliminat");
+      queryClient.invalidateQueries();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const plansQuery = useQuery({
+    queryKey: ["workout-plans"],
+    queryFn: fetchWorkoutPlans,
+    enabled: importOpen,
+  });
+
+  const importMutation = useMutation({
+    mutationFn: (planId: string) => applyWorkoutPlan(planId, selected),
+    onSuccess: () => {
+      toast.success("Workout importat al dia seleccionat");
+      setImportOpen(false);
       queryClient.invalidateQueries();
     },
     onError: (e: Error) => toast.error(e.message),
