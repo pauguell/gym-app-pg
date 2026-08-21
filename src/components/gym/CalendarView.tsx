@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, Moon, Dumbbell, Trash2, PlusCircle, X, Copy, Save, Activity, CalendarDays, Pencil } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ChevronLeft, ChevronRight, Moon, Dumbbell, Trash2, PlusCircle, X, Copy, Save, Activity, CalendarDays, Pencil, ClipboardList } from "lucide-react";
 import { toast } from "sonner";
 
 
@@ -9,7 +9,15 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { LogForm } from "@/components/gym/LogForm";
+import { applyWorkoutPlan, fetchWorkoutPlans } from "@/lib/workouts";
 import {
   addSet,
   deleteSet,
