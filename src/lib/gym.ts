@@ -115,25 +115,19 @@ export async function updateDayExerciseOrder(
   performedOn: string,
   exerciseIds: string[],
 ) {
-  if (!exerciseIds.length) return;
-  const { error } = await supabase.rpc("update_day_exercise_orders", {
-    p_user_id: userId,
-    p_performed_on: performedOn,
-    p_exercise_ids: exerciseIds,
-  });
-  if (error) {
-    // Fallback si la funció RPC no existeix: actualització seqüencial
-    for (let i = 0; i < exerciseIds.length; i++) {
-      const { error: updErr } = await supabase
-        .from("day_exercise_orders")
-        .update({ position: i })
-        .eq("user_id", userId)
-        .eq("performed_on", performedOn)
-        .eq("exercise_id", exerciseIds[i]);
-      if (updErr) throw updErr;
-    }
+  const validIds = exerciseIds.filter((id): id is string => !!id);
+  if (!validIds.length) return;
+  for (let i = 0; i < validIds.length; i++) {
+    const { error: updErr } = await supabase
+      .from("day_exercise_orders")
+      .update({ position: i })
+      .eq("user_id", userId)
+      .eq("performed_on", performedOn)
+      .eq("exercise_id", validIds[i]);
+    if (updErr) throw updErr;
   }
 }
+
 
 
 
