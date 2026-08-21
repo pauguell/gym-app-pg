@@ -1,5 +1,5 @@
 import { supabase } from "@/integrations/supabase/app-client";
-import { addSets, type Exercise } from "@/lib/gym";
+import type { Exercise } from "@/lib/gym";
 
 export type WorkoutPlanItem = {
   id: string;
