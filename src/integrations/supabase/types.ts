@@ -14,6 +14,41 @@ export type Database = {
   }
   public: {
     Tables: {
+      day_exercise_orders: {
+        Row: {
+          created_at: string
+          exercise_id: string
+          id: string
+          performed_on: string
+          position: number
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          exercise_id: string
+          id?: string
+          performed_on: string
+          position?: number
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          exercise_id?: string
+          id?: string
+          performed_on?: string
+          position?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "day_exercise_orders_exercise_id_fkey"
+            columns: ["exercise_id"]
+            isOneToOne: false
+            referencedRelation: "exercises"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       exercises: {
         Row: {
           category: string
