@@ -19,10 +19,11 @@ La pestanya **Exercicis** passa a tenir dues sub-pestanyes:
 4. Els exercicis afegits es poden reordenar amb fletxes amunt/avall.
 5. Botó **"Guardar workout"** al final (i "Cancel·lar").
 
-### Aplicar al calendari
+### Importar workout des del Calendari
 
-- Des de la targeta d'un workout, el botó **Aplicar** demana la data (per defecte avui) i crea al registre les sèries buides corresponents: per cada exercici, tantes files com sèries previstes, amb pes/reps/durada buits segons el tipus d'exercici.
-- Després, es pot editar cada sèrie des de la pestanya Calendari amb els botons d'edició existents.
+- A la targeta del dia seleccionat, al costat del botó de registrar exercici, un botó nou **"Importar workout"**.
+- Obre un diàleg amb la llista de workouts creats; en triar-ne un, es creen al dia seleccionat les sèries buides corresponents: per cada exercici, tantes files com sèries previstes, amb pes/reps/durada buits segons el tipus d'exercici.
+- Després, es pot editar cada sèrie des del Calendari amb els botons d'edició existents.
 
 ## Detalls tècnics
 
