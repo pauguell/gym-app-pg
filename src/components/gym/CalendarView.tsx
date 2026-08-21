@@ -461,6 +461,15 @@ export function CalendarView({
   ];
 
   const dayySets = byDate.get(selected) ?? [];
+
+  const orderForDay = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const o of dayOrders.filter((o) => o.performed_on === selected)) {
+      map.set(o.exercise_id, o.position);
+    }
+    return map;
+  }, [dayOrders, selected]);
+
   const grouped = useMemo(() => {
     const map = new Map<string, SetWithExercise[]>();
     for (const s of dayySets) {
@@ -471,11 +480,16 @@ export function CalendarView({
       const sortedList = [...list].sort((a, b) => a.set_number - b.set_number);
       const firstCreated = sortedList[0]?.created_at ?? "";
       const name = sortedList[0]?.exercise?.name ?? "—";
-      return { exerciseId, name, list: sortedList, firstCreated };
+      const position = orderForDay.get(exerciseId) ?? Infinity;
+      return { exerciseId, name, list: sortedList, firstCreated, position };
     });
-    groups.sort((a, b) => a.firstCreated.localeCompare(b.firstCreated));
+    groups.sort((a, b) => {
+      if (a.position !== b.position) return a.position - b.position;
+      return a.firstCreated.localeCompare(b.firstCreated);
+    });
     return groups.map((g) => [g.name, g.list] as [string, SetWithExercise[]]);
-  }, [dayySets]);
+  }, [dayySets, orderForDay]);
+
 
   const dayVolume = dayySets.reduce((acc, s) => acc + setVolume(s), 0);
   const dayMinutes = dayySets.reduce((acc, s) => acc + (s.duration_min ?? 0), 0);
