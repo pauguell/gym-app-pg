@@ -13,7 +13,8 @@ import { UserNameBadge } from "@/components/gym/UserNameBadge";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/app-client";
-import { fetchExercises, fetchSets } from "@/lib/gym";
+import { fetchExercises, fetchSets, fetchDayExerciseOrders } from "@/lib/gym";
+
 
 export const Route = createFileRoute("/")({
   head: () => ({
