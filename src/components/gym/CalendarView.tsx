@@ -368,15 +368,22 @@ export function CalendarView({
   const plansQuery = useQuery({
     queryKey: ["workout-plans"],
     queryFn: fetchWorkoutPlans,
-    enabled: importOpen,
+    staleTime: 5 * 60 * 1000,
   });
 
   const importMutation = useMutation({
-    mutationFn: (planId: string) => applyWorkoutPlan(planId, selected),
+    mutationFn: (planId: string) =>
+      applyWorkoutPlan(
+        planId,
+        selected,
+        sets
+          .filter((s) => s.performed_on === selected)
+          .map((s) => ({ exercise_id: s.exercise_id, set_number: s.set_number })),
+      ),
     onSuccess: () => {
       toast.success("Workout importat al dia seleccionat");
       setImportOpen(false);
-      queryClient.invalidateQueries();
+      queryClient.invalidateQueries({ queryKey: ["sets"] });
     },
     onError: (e: Error) => toast.error(e.message),
   });
