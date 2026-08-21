@@ -543,10 +543,57 @@ export function CalendarView({
               </Button>
             </div>
           ) : (
-            <Button className="w-full" size="lg" onClick={() => setShowForm(true)}>
-              <PlusCircle className="mr-2 h-4 w-4" /> Registrar exercici / sèries
-            </Button>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <Button className="w-full" size="lg" onClick={() => setShowForm(true)}>
+                <PlusCircle className="mr-2 h-4 w-4" /> Registrar exercici / sèries
+              </Button>
+              <Button
+                variant="secondary"
+                className="w-full"
+                size="lg"
+                onClick={() => setImportOpen(true)}
+              >
+                <ClipboardList className="mr-2 h-4 w-4" /> Importar workout
+              </Button>
+            </div>
           )}
+
+          <Dialog open={importOpen} onOpenChange={setImportOpen}>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Importar workout</DialogTitle>
+                <DialogDescription>
+                  Es crearan les sèries previstes (buides) al dia {formatDate(selected)}.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="space-y-2">
+                {plansQuery.isLoading ? (
+                  <p className="text-sm text-muted-foreground">Carregant workouts…</p>
+                ) : (plansQuery.data ?? []).length === 0 ? (
+                  <p className="text-sm text-muted-foreground">
+                    Encara no tens cap workout creat. Crea'n un a la pestanya Exercicis →
+                    Workouts.
+                  </p>
+                ) : (
+                  (plansQuery.data ?? []).map((plan) => (
+                    <button
+                      key={plan.id}
+                      type="button"
+                      disabled={importMutation.isPending}
+                      onClick={() => importMutation.mutate(plan.id)}
+                      className="w-full rounded-lg border border-border/60 p-3 text-left transition-colors hover:border-primary/60 hover:bg-primary/10"
+                    >
+                      <p className="font-medium">{plan.name}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {plan.items.length} exercici{plan.items.length === 1 ? "" : "s"} ·{" "}
+                        {plan.items.reduce((acc, it) => acc + it.set_count, 0)} sèries
+                      </p>
+                    </button>
+                  ))
+                )}
+              </div>
+            </DialogContent>
+          </Dialog>
         </CardContent>
       </Card>
     </div>
