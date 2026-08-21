@@ -103,24 +103,29 @@ export function WorkoutBuilder({ exercises }: { exercises: Exercise[] }) {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const clamp = (n: number) => Math.max(1, Math.min(20, n));
+
+  // Selecció única: només un exercici "pendent" a la vegada.
   const pickExercise = (e: Exercise) => {
-    setItems((prev) => {
-      if (prev.some((it) => it.exercise_id === e.id)) {
-        return prev.filter((it) => it.exercise_id !== e.id);
-      }
-      return [
-        ...prev,
-        { exercise_id: e.id, name: e.name, category: e.category, set_count: 3 },
-      ];
-    });
+    setPending((prev) =>
+      prev && prev.exercise_id === e.id
+        ? null
+        : { exercise_id: e.id, name: e.name, category: e.category, set_count: 3 },
+    );
+  };
+
+  const addPending = () => {
+    if (!pending) return;
+    setItems((prev) =>
+      prev.some((it) => it.exercise_id === pending.exercise_id) ? prev : [...prev, pending],
+    );
+    setPending(null);
   };
 
   const changeCount = (id: string, delta: number) =>
     setItems((prev) =>
       prev.map((it) =>
-        it.exercise_id === id
-          ? { ...it, set_count: Math.max(1, Math.min(20, it.set_count + delta)) }
-          : it,
+        it.exercise_id === id ? { ...it, set_count: clamp(it.set_count + delta) } : it,
       ),
     );
 
@@ -128,7 +133,7 @@ export function WorkoutBuilder({ exercises }: { exercises: Exercise[] }) {
     setItems((prev) =>
       prev.map((it) =>
         it.exercise_id === id
-          ? { ...it, set_count: value === "" ? 1 : Math.max(1, Math.min(20, Number(value) || 1)) }
+          ? { ...it, set_count: value === "" ? 1 : clamp(Number(value) || 1) }
           : it,
       ),
     );
