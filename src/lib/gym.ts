@@ -60,6 +60,79 @@ export async function fetchSets(): Promise<SetWithExercise[]> {
   return (data ?? []) as unknown as SetWithExercise[];
 }
 
+export type DayExerciseOrder = {
+  id: string;
+  user_id: string;
+  performed_on: string;
+  exercise_id: string;
+  position: number;
+  created_at: string;
+};
+
+export async function fetchDayExerciseOrders(userId: string): Promise<DayExerciseOrder[]> {
+  const { data, error } = await supabase
+    .from("day_exercise_orders")
+    .select("id, user_id, performed_on, exercise_id, position, created_at")
+    .eq("user_id", userId)
+    .order("position", { ascending: true });
+  if (error) throw error;
+  return ((data ?? []) as unknown) as DayExerciseOrder[];
+}
+
+export async function ensureDayExerciseOrder(
+  userId: string,
+  performedOn: string,
+  exerciseId: string,
+  position?: number,
+) {
+  const { data: existing } = await supabase
+    .from("day_exercise_orders")
+    .select("id")
+    .eq("user_id", userId)
+    .eq("performed_on", performedOn)
+    .eq("exercise_id", exerciseId)
+    .maybeSingle();
+  if (existing) return;
+
+  const { count } = await supabase
+    .from("day_exercise_orders")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", userId)
+    .eq("performed_on", performedOn);
+  const nextPosition = position ?? (count ?? 0);
+
+  const { error } = await supabase.from("day_exercise_orders").insert({
+    user_id: userId,
+    performed_on: performedOn,
+    exercise_id: exerciseId,
+    position: nextPosition,
+  } as any);
+  if (error) throw error;
+}
+
+export async function updateDayExerciseOrder(
+  userId: string,
+  performedOn: string,
+  exerciseIds: string[],
+) {
+  const validIds = exerciseIds.filter((id): id is string => !!id);
+  if (!validIds.length) return;
+  let position = 0;
+  for (const exerciseId of validIds) {
+    const { error: updErr } = await supabase
+      .from("day_exercise_orders")
+      .update({ position })
+      .eq("user_id", userId)
+      .eq("performed_on", performedOn)
+      .eq("exercise_id", exerciseId);
+    if (updErr) throw updErr;
+    position += 1;
+  }
+}
+
+
+
+
 
 async function requireUserId(): Promise<string> {
   const { data } = await supabase.auth.getUser();
@@ -125,6 +198,7 @@ export type NewSetInput = {
 
 export async function addSets(input: NewSetInput) {
   const userId = await requireUserId();
+  await ensureDayExerciseOrder(userId, input.performedOn, input.exerciseId);
   const rows = input.sets.map((s, i) => ({
     user_id: userId,
     exercise_id: input.exerciseId,
@@ -145,6 +219,7 @@ export async function addSet(
   values: { weight_kg: number | null; reps: number | null; duration_min: number | null },
 ) {
   const userId = await requireUserId();
+  await ensureDayExerciseOrder(userId, performedOn, exerciseId);
   const { error } = await supabase.from("workout_sets").insert({
     user_id: userId,
     exercise_id: exerciseId,
@@ -156,6 +231,7 @@ export async function addSet(
   });
   if (error) throw error;
 }
+
 
 export async function createExercise(
   name: string,

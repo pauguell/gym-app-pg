@@ -1,5 +1,7 @@
 import { supabase } from "@/integrations/supabase/app-client";
+import { ensureDayExerciseOrder } from "@/lib/gym";
 import type { Exercise } from "@/lib/gym";
+
 
 export type WorkoutPlanItem = {
   id: string;
@@ -145,4 +147,16 @@ export async function applyWorkoutPlan(
 
   const { error: insertError } = await supabase.from("workout_sets").insert(rows);
   if (insertError) throw insertError;
+
+  // Assegura l'ordre dels exercicis importats al calendari (al final del dia).
+  const { count } = await supabase
+    .from("day_exercise_orders")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", userId)
+    .eq("performed_on", dateISO);
+  const basePosition = (count ?? 0);
+  for (const item of items) {
+    await ensureDayExerciseOrder(userId, dateISO, item.exercise_id, basePosition + item.position);
+  }
 }
+

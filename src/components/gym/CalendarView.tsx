@@ -1,6 +1,7 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, Moon, Dumbbell, Trash2, PlusCircle, X, Copy, Save, Activity, CalendarDays, Pencil, ClipboardList } from "lucide-react";
+import { ChevronLeft, ChevronRight, Moon, Dumbbell, Trash2, PlusCircle, X, Copy, Save, Activity, CalendarDays, Pencil, ClipboardList, ArrowUp, ArrowDown } from "lucide-react";
 import { toast } from "sonner";
 
 
@@ -28,9 +29,14 @@ import {
   formatDate,
   setVolume,
   toISODate,
+  updateDayExerciseOrder,
+  ensureDayExerciseOrder,
   type Exercise,
   type SetWithExercise,
+  type DayExerciseOrder,
 } from "@/lib/gym";
+import { useAuth } from "@/hooks/useAuth";
+
 
 type Row = { weight: string; reps: string; duration: string };
 
@@ -58,13 +64,20 @@ function DayExerciseCard({
   performedOn,
   onChanged,
   onDelete,
+  index,
+  total,
+  onMove,
 }: {
   name: string;
   list: SetWithExercise[];
   performedOn: string;
   onChanged: () => void;
   onDelete: (id: string) => void;
+  index: number;
+  total: number;
+  onMove: (direction: "up" | "down") => void;
 }) {
+
   const queryClient = useQueryClient();
   const [showForm, setShowForm] = useState(false);
   const [row, setRow] = useState<Row>({ ...emptyRow });
@@ -166,8 +179,34 @@ function DayExerciseCard({
           <Dumbbell className="h-4 w-4 text-primary" />
           {name}
         </p>
-        <Badge variant="outline">{list[0]?.exercise?.category}</Badge>
+        <div className="flex items-center gap-1">
+          <div className="flex items-center rounded-md border border-border bg-background/60">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-7 w-7 rounded-none rounded-l-md"
+              aria-label={`Pujar ${name}`}
+              disabled={index === 0}
+              onClick={() => onMove("up")}
+            >
+              <ArrowUp className="h-4 w-4 text-primary" />
+            </Button>
+            <div className="h-4 w-px bg-border" />
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-7 w-7 rounded-none rounded-r-md"
+              aria-label={`Baixar ${name}`}
+              disabled={index === total - 1}
+              onClick={() => onMove("down")}
+            >
+              <ArrowDown className="h-4 w-4 text-primary" />
+            </Button>
+          </div>
+          <Badge variant="outline">{list[0]?.exercise?.category}</Badge>
+        </div>
       </div>
+
 
       <div className="grid gap-2 sm:grid-cols-2">
         {list.map((s) =>
@@ -345,10 +384,13 @@ function DayExerciseCard({
 export function CalendarView({
   sets,
   exercises,
+  dayOrders,
 }: {
   sets: SetWithExercise[];
   exercises: Exercise[];
+  dayOrders: DayExerciseOrder[];
 }) {
+  const { user } = useAuth();
   const today = new Date();
   const queryClient = useQueryClient();
   const [cursor, setCursor] = useState(new Date(today.getFullYear(), today.getMonth(), 1));
@@ -364,6 +406,18 @@ export function CalendarView({
     },
     onError: (e: Error) => toast.error(e.message),
   });
+
+  const reorderMutation = useMutation({
+    mutationFn: async ({ exerciseIds }: { exerciseIds: string[] }) => {
+      if (!user) throw new Error("Has d'iniciar sessió.");
+      await updateDayExerciseOrder(user.id, selected, exerciseIds);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["day-orders"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
 
   const plansQuery = useQuery({
     queryKey: ["workout-plans"],
@@ -384,9 +438,12 @@ export function CalendarView({
       toast.success("Workout importat al dia seleccionat");
       setImportOpen(false);
       queryClient.invalidateQueries({ queryKey: ["sets"] });
+      queryClient.invalidateQueries({ queryKey: ["day-orders"] });
     },
     onError: (e: Error) => toast.error(e.message),
   });
+
+
 
 
   const byDate = useMemo(() => {
@@ -419,6 +476,15 @@ export function CalendarView({
   ];
 
   const dayySets = byDate.get(selected) ?? [];
+
+  const orderForDay = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const o of dayOrders.filter((o) => o.performed_on === selected)) {
+      map.set(o.exercise_id, o.position);
+    }
+    return map;
+  }, [dayOrders, selected]);
+
   const grouped = useMemo(() => {
     const map = new Map<string, SetWithExercise[]>();
     for (const s of dayySets) {
@@ -429,13 +495,37 @@ export function CalendarView({
       const sortedList = [...list].sort((a, b) => a.set_number - b.set_number);
       const firstCreated = sortedList[0]?.created_at ?? "";
       const name = sortedList[0]?.exercise?.name ?? "—";
-      return { exerciseId, name, list: sortedList, firstCreated };
+      const position = orderForDay.get(exerciseId) ?? Infinity;
+      return { exerciseId, name, list: sortedList, firstCreated, position };
     });
-    groups.sort((a, b) => a.firstCreated.localeCompare(b.firstCreated));
+    groups.sort((a, b) => {
+      if (a.position !== b.position) return a.position - b.position;
+      return a.firstCreated.localeCompare(b.firstCreated);
+    });
     return groups.map((g) => [g.name, g.list] as [string, SetWithExercise[]]);
-  }, [dayySets]);
+  }, [dayySets, orderForDay]);
+
+  // Inicialitza l'ordre per a exercicis antics que encara no en tinguin.
+  useEffect(() => {
+    if (!user || !dayySets.length) return;
+    const existing = new Set(orderForDay.keys());
+    const missing = dayySets
+      .map((s) => s.exercise_id)
+      .filter((id, i, arr) => !existing.has(id) && arr.indexOf(id) === i);
+    if (!missing.length) return;
+    const base = Math.max(0, ...orderForDay.values()) + 1;
+    Promise.all(
+      missing.map((exerciseId, i) =>
+        ensureDayExerciseOrder(user.id, selected, exerciseId, base + i),
+      ),
+    )
+      .then(() => queryClient.invalidateQueries({ queryKey: ["day-orders"] }))
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selected, user?.id, dayySets.length]);
 
   const dayVolume = dayySets.reduce((acc, s) => acc + setVolume(s), 0);
+
   const dayMinutes = dayySets.reduce((acc, s) => acc + (s.duration_min ?? 0), 0);
 
   return (
@@ -549,17 +639,36 @@ export function CalendarView({
             </div>
           ) : (
             <ul className="space-y-4">
-              {grouped.map(([name, list]) => (
-                <DayExerciseCard
-                  key={list[0]?.exercise_id ?? name}
-                  name={name}
-                  list={list}
-                  performedOn={selected}
-                  onChanged={() => {}}
-                  onDelete={(id) => removeMutation.mutate(id)}
-                />
-              ))}
+              {grouped.map(([name, list], index) => {
+                const exerciseIds = grouped
+                  .map(([_, itemList]) => itemList[0]?.exercise_id)
+                  .filter((id): id is string => !!id);
+                const handleMove = (direction: "up" | "down") => {
+                  const newIds = [...exerciseIds];
+                  const targetIndex = direction === "up" ? index - 1 : index + 1;
+                  if (targetIndex < 0 || targetIndex >= newIds.length) return;
+                  const temp = newIds[index]!;
+                  newIds[index] = newIds[targetIndex]!;
+                  newIds[targetIndex] = temp;
+                  reorderMutation.mutate({ exerciseIds: newIds });
+                };
+                return (
+                  <DayExerciseCard
+                    key={list[0]?.exercise_id ?? name}
+                    name={name}
+                    list={list}
+                    performedOn={selected}
+                    onChanged={() => {}}
+                    onDelete={(id) => removeMutation.mutate(id)}
+                    index={index}
+                    total={grouped.length}
+                    onMove={handleMove}
+                  />
+                );
+              })}
+
             </ul>
+
           )}
 
           {showForm ? (

@@ -13,7 +13,8 @@ import { UserNameBadge } from "@/components/gym/UserNameBadge";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/app-client";
-import { fetchExercises, fetchSets } from "@/lib/gym";
+import { fetchExercises, fetchSets, fetchDayExerciseOrders } from "@/lib/gym";
+
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -50,9 +51,16 @@ function GymHub() {
     queryFn: fetchSets,
     enabled: !!user,
   });
+  const dayOrdersQuery = useQuery({
+    queryKey: ["day-orders", user?.id],
+    queryFn: () => fetchDayExerciseOrders(user?.id ?? ""),
+    enabled: !!user,
+  });
 
   const exercises = exercisesQuery.data ?? [];
   const sets = useMemo(() => setsQuery.data ?? [], [setsQuery.data]);
+  const dayOrders = useMemo(() => dayOrdersQuery.data ?? [], [dayOrdersQuery.data]);
+
 
 
   const loading = exercisesQuery.isLoading || setsQuery.isLoading;
@@ -107,8 +115,9 @@ function GymHub() {
         ) : (
           <>
             <TabsContent value="calendari">
-              <CalendarView sets={sets} exercises={exercises} />
+              <CalendarView sets={sets} exercises={exercises} dayOrders={dayOrders} />
             </TabsContent>
+
 
             <TabsContent value="analisi">
               <Analysis sets={sets} exercises={exercises} />
