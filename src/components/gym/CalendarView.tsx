@@ -383,10 +383,13 @@ function DayExerciseCard({
 export function CalendarView({
   sets,
   exercises,
+  dayOrders,
 }: {
   sets: SetWithExercise[];
   exercises: Exercise[];
+  dayOrders: DayExerciseOrder[];
 }) {
+  const { user } = useAuth();
   const today = new Date();
   const queryClient = useQueryClient();
   const [cursor, setCursor] = useState(new Date(today.getFullYear(), today.getMonth(), 1));
@@ -395,6 +398,7 @@ export function CalendarView({
   const [importOpen, setImportOpen] = useState(false);
 
   const removeMutation = useMutation({
+
     mutationFn: deleteSet,
     onSuccess: () => {
       toast.success("Registre eliminat");
