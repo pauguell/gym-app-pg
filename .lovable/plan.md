@@ -8,7 +8,7 @@ La pestanya **Exercicis** passa a tenir dues sub-pestanyes:
 ## Com funcionarà la sub-pestanya "Workouts"
 
 - A dalt, la llista de workouts ja creats. Cada targeta mostra el nom del workout i els exercicis amb el nombre de sèries previstes (p. ex. "Press banca — 4 sèries").
-- Cada workout té tres botons: **Aplicar al calendari**, **Editar** i **Eliminar** (amb confirmació).
+- Cada workout té dos botons: **Editar** i **Eliminar** (amb confirmació).
 - A sota, botó **"Nou workout"** que obre el formulari de creació.
 
 ### Formulari de creació / edició
