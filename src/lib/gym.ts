@@ -60,6 +60,82 @@ export async function fetchSets(): Promise<SetWithExercise[]> {
   return (data ?? []) as unknown as SetWithExercise[];
 }
 
+export type DayExerciseOrder = {
+  id: string;
+  user_id: string;
+  performed_on: string;
+  exercise_id: string;
+  position: number;
+  created_at: string;
+};
+
+export async function fetchDayExerciseOrders(userId: string): Promise<DayExerciseOrder[]> {
+  const { data, error } = await supabase
+    .from("day_exercise_orders")
+    .select("id, user_id, performed_on, exercise_id, position, created_at")
+    .eq("user_id", userId)
+    .order("position", { ascending: true });
+  if (error) throw error;
+  return ((data ?? []) as unknown) as DayExerciseOrder[];
+}
+
+export async function ensureDayExerciseOrder(
+  userId: string,
+  performedOn: string,
+  exerciseId: string,
+  position?: number,
+) {
+  const { data: existing } = await supabase
+    .from("day_exercise_orders")
+    .select("id")
+    .eq("user_id", userId)
+    .eq("performed_on", performedOn)
+    .eq("exercise_id", exerciseId)
+    .maybeSingle();
+  if (existing) return;
+
+  const { count } = await supabase
+    .from("day_exercise_orders")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", userId)
+    .eq("performed_on", performedOn);
+  const nextPosition = position ?? (count ?? 0);
+
+  const { error } = await supabase.from("day_exercise_orders").insert({
+    user_id: userId,
+    performed_on: performedOn,
+    exercise_id: exerciseId,
+    position: nextPosition,
+  } as any);
+  if (error) throw error;
+}
+
+export async function updateDayExerciseOrder(
+  userId: string,
+  performedOn: string,
+  exerciseIds: string[],
+) {
+  if (!exerciseIds.length) return;
+  const { error } = await supabase.rpc("update_day_exercise_orders", {
+    p_user_id: userId,
+    p_performed_on: performedOn,
+    p_exercise_ids: exerciseIds,
+  });
+  if (error) {
+    // Fallback si la funció RPC no existeix: actualització seqüencial
+    for (let i = 0; i < exerciseIds.length; i++) {
+      const { error: updErr } = await supabase
+        .from("day_exercise_orders")
+        .update({ position: i })
+        .eq("user_id", userId)
+        .eq("performed_on", performedOn)
+        .eq("exercise_id", exerciseIds[i]);
+      if (updErr) throw updErr;
+    }
+  }
+}
+
+
 
 async function requireUserId(): Promise<string> {
   const { data } = await supabase.auth.getUser();
