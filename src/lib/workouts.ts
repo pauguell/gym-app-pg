@@ -100,21 +100,49 @@ export async function deleteWorkoutPlan(id: string) {
   if (error) throw error;
 }
 
-/** Crea al dia indicat les sèries buides previstes pel workout */
-export async function applyWorkoutPlan(planId: string, dateISO: string) {
-  const plans = await fetchWorkoutPlans();
-  const plan = plans.find((p) => p.id === planId);
-  if (!plan) throw new Error("Workout no trobat.");
-  for (const item of plan.items) {
-    const count = Math.max(1, item.set_count);
-    await addSets({
-      exerciseId: item.exercise_id,
-      performedOn: dateISO,
-      sets: Array.from({ length: count }, () => ({
-        weight_kg: null,
-        reps: null,
-        duration_min: null,
-      })),
-    });
+/**
+ * Crea al dia indicat les sèries buides previstes pel workout.
+ * Una sola lectura dels ítems del pla + una sola inserció en bloc.
+ * `existingSets` permet continuar la numeració de sèries sense consultes extra.
+ */
+export async function applyWorkoutPlan(
+  planId: string,
+  dateISO: string,
+  existingSets: { exercise_id: string; set_number: number }[] = [],
+) {
+  const userId = await requireUserId();
+
+  const { data, error } = await supabase
+    .from("workout_plan_items")
+    .select("exercise_id, position, set_count")
+    .eq("plan_id", planId)
+    .eq("user_id", userId)
+    .order("position", { ascending: true });
+  if (error) throw error;
+
+  const items = (data ?? []) as { exercise_id: string; position: number; set_count: number }[];
+  if (!items.length) throw new Error("Aquest workout no té exercicis.");
+
+  const lastNumber = new Map<string, number>();
+  for (const s of existingSets) {
+    lastNumber.set(s.exercise_id, Math.max(lastNumber.get(s.exercise_id) ?? 0, s.set_number));
   }
+
+  const rows = items.flatMap((item) => {
+    const count = Math.max(1, item.set_count);
+    const start = lastNumber.get(item.exercise_id) ?? 0;
+    lastNumber.set(item.exercise_id, start + count);
+    return Array.from({ length: count }, (_, i) => ({
+      user_id: userId,
+      exercise_id: item.exercise_id,
+      performed_on: dateISO,
+      set_number: start + i + 1,
+      weight_kg: null,
+      reps: null,
+      duration_min: null,
+    }));
+  });
+
+  const { error: insertError } = await supabase.from("workout_sets").insert(rows);
+  if (insertError) throw insertError;
 }
