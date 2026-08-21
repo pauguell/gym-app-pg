@@ -8,7 +8,7 @@ La pestanya **Exercicis** passa a tenir dues sub-pestanyes:
 ## Com funcionarà la sub-pestanya "Workouts"
 
 - A dalt, la llista de workouts ja creats. Cada targeta mostra el nom del workout i els exercicis amb el nombre de sèries previstes (p. ex. "Press banca — 4 sèries").
-- Cada workout té tres botons: **Aplicar al calendari**, **Editar** i **Eliminar** (amb confirmació).
+- Cada workout té dos botons: **Editar** i **Eliminar** (amb confirmació).
 - A sota, botó **"Nou workout"** que obre el formulari de creació.
 
 ### Formulari de creació / edició
@@ -19,10 +19,11 @@ La pestanya **Exercicis** passa a tenir dues sub-pestanyes:
 4. Els exercicis afegits es poden reordenar amb fletxes amunt/avall.
 5. Botó **"Guardar workout"** al final (i "Cancel·lar").
 
-### Aplicar al calendari
+### Importar workout des del Calendari
 
-- Des de la targeta d'un workout, el botó **Aplicar** demana la data (per defecte avui) i crea al registre les sèries buides corresponents: per cada exercici, tantes files com sèries previstes, amb pes/reps/durada buits segons el tipus d'exercici.
-- Després, es pot editar cada sèrie des de la pestanya Calendari amb els botons d'edició existents.
+- A la targeta del dia seleccionat, al costat del botó de registrar exercici, un botó nou **"Importar workout"**.
+- Obre un diàleg amb la llista de workouts creats; en triar-ne un, es creen al dia seleccionat les sèries buides corresponents: per cada exercici, tantes files com sèries previstes, amb pes/reps/durada buits segons el tipus d'exercici.
+- Després, es pot editar cada sèrie des del Calendari amb els botons d'edició existents.
 
 ## Detalls tècnics
 
@@ -37,7 +38,8 @@ Dues taules noves, amb GRANTs i RLS per propietari (`user_id = auth.uid()`):
 
 - `src/lib/workouts.ts` (nou): `fetchWorkoutPlans()` (amb items i exercici relacionat), `createWorkoutPlan(name, items)`, `updateWorkoutPlan(id, name, items)`, `deleteWorkoutPlan(id)`, `applyWorkoutPlan(planId, dateISO)` — aquest últim reutilitza `addSets` de `src/lib/gym.ts`.
 - `src/components/gym/ExerciseFilter.tsx` (nou): extreure la UI de filtre (grups + chips + "Tots"/"Netejar"/plegar) perquè Anàlisi i el creador de workouts la comparteixin, sense canviar el comportament actual d'Anàlisi.
-- `src/components/gym/WorkoutBuilder.tsx` (nou): llista de workouts, formulari de creació/edició, diàlegs de confirmació i d'aplicar data.
+- `src/components/gym/WorkoutBuilder.tsx` (nou): llista de workouts, formulari de creació/edició i diàlegs de confirmació.
+- `src/components/gym/CalendarView.tsx`: botó "Importar workout" al dia seleccionat + diàleg de selecció, que crida `applyWorkoutPlan(planId, dia)`.
 - `src/components/gym/ExerciseManager.tsx`: s'embolcalla amb `Tabs` de dues sub-pestanyes dins la pestanya Exercicis (a `ExerciseManager` o a `src/routes/index.tsx`), passant `exercises` a totes dues.
-- Mutacions amb `useMutation` + `invalidateQueries(["workout-plans"])`, i també `["sets"]` en aplicar al calendari; `toast` de confirmació/error.
+- Mutacions amb `useMutation` + `invalidateQueries(["workout-plans"])`, i també `["sets"]` en importar al calendari; `toast` de confirmació/error.
 - Estil, colors i icones actuals sense canvis.
