@@ -12,7 +12,6 @@ import {
   addSets,
   ensureExercise,
   toISODate,
-  CATEGORIES,
   fieldsForType,
   missingFieldsMessage,
   type Exercise,
@@ -22,6 +21,7 @@ import {
   describeSet,
 } from "@/lib/gym";
 import { CATEGORY_ICONS } from "@/components/gym/category-icons";
+import { useCategories } from "@/hooks/useCategories";
 
 type Row = { weight: string; reps: string; duration: string };
 

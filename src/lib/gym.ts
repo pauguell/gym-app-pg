@@ -389,3 +389,67 @@ export const CATEGORY_ACCENT: Record<string, string> = {
   Core: "chart-2",
   Cardio: "chart-3",
 };
+
+export type Category = { id: string; name: string; position: number };
+
+export async function fetchCategories(): Promise<Category[]> {
+  const userId = await requireUserId();
+  const sel = () =>
+    (supabase as any)
+      .from("exercise_categories")
+      .select("id, name, position")
+      .eq("user_id", userId)
+      .order("position")
+      .order("name");
+  const { data, error } = await sel();
+  if (error) throw error;
+  if (data && data.length) return data as Category[];
+  // Primera càrrega: seed amb categories existents + per defecte
+  const { data: ex } = await supabase.from("exercises").select("category").eq("user_id", userId);
+  const names: string[] = [];
+  for (const n of [...CATEGORIES, ...((ex ?? []) as { category: string }[]).map((e) => e.category)]) {
+    if (n && !names.some((x) => x.toLowerCase() === n.toLowerCase())) names.push(n);
+  }
+  const { error: insErr } = await (supabase as any)
+    .from("exercise_categories")
+    .insert(names.map((name, position) => ({ name, position, user_id: userId })));
+  if (insErr) throw insErr;
+  const again = await sel();
+  if (again.error) throw again.error;
+  return (again.data ?? []) as Category[];
+}
+
+export async function createCategory(name: string, position: number) {
+  const userId = await requireUserId();
+  const clean = name.trim();
+  if (!clean) throw new Error("El nom no pot estar buit.");
+  const { data: existing } = await (supabase as any)
+    .from("exercise_categories")
+    .select("id")
+    .eq("user_id", userId)
+    .ilike("name", clean)
+    .maybeSingle();
+  if (existing) throw new Error("Ja existeix una categoria amb aquest nom.");
+  const { error } = await (supabase as any)
+    .from("exercise_categories")
+    .insert({ name: clean, position, user_id: userId });
+  if (error) throw error;
+}
+
+export async function deleteCategory(cat: Category, moveTo?: string) {
+  const userId = await requireUserId();
+  if (moveTo) {
+    const { error } = await supabase
+      .from("exercises")
+      .update({ category: moveTo })
+      .eq("category", cat.name)
+      .eq("user_id", userId);
+    if (error) throw error;
+  }
+  const { error } = await (supabase as any)
+    .from("exercise_categories")
+    .delete()
+    .eq("id", cat.id)
+    .eq("user_id", userId);
+  if (error) throw error;
+}

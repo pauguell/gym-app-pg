@@ -24,7 +24,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
-  CATEGORIES,
   EXERCISE_TYPES,
   createExercise,
   countSetsForExercise,
@@ -36,6 +35,8 @@ import {
   type ExerciseType,
 } from "@/lib/gym";
 import { CATEGORY_ICONS } from "@/components/gym/category-icons";
+import { useCategories } from "@/hooks/useCategories";
+import { CategoryManager } from "@/components/gym/CategoryManager";
 
 const TYPE_LABELS: Record<ExerciseType, string> = {
   strength: "Força",
@@ -47,10 +48,12 @@ type Props = { exercises: Exercise[] };
 
 export function ExerciseManager({ exercises }: Props) {
   const qc = useQueryClient();
-  const [category, setCategory] = useState<string>(CATEGORIES[0]);
+  const { names: CATEGORIES } = useCategories();
+  const [categoryState, setCategory] = useState<string>("");
+  const category = CATEGORIES.includes(categoryState) ? categoryState : (CATEGORIES[0] ?? "");
 
   const [moveTarget, setMoveTarget] = useState<Exercise | null>(null);
-  const [moveCategory, setMoveCategory] = useState<string>(CATEGORIES[0]);
+  const [moveCategory, setMoveCategory] = useState<string>("");
   const [deleteTarget, setDeleteTarget] = useState<Exercise | null>(null);
   const [deleteCount, setDeleteCount] = useState<number | null>(null);
   const [addOpen, setAddOpen] = useState(false);
@@ -179,6 +182,7 @@ export function ExerciseManager({ exercises }: Props) {
             );
           })}
         </div>
+        <CategoryManager exercises={exercises} />
 
         <div className="space-y-2">
           {list.length === 0 ? (
