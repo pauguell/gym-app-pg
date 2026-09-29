@@ -45,6 +45,7 @@ export function LogForm({
   onDone?: () => void;
 }) {
   const queryClient = useQueryClient();
+  const { names: CATEGORIES } = useCategories();
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [category, setCategory] = useState<string | null>(null);
   const [exerciseId, setExerciseId] = useState<string>("");
