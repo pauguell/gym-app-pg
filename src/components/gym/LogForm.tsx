@@ -12,7 +12,6 @@ import {
   addSets,
   ensureExercise,
   toISODate,
-  CATEGORIES,
   fieldsForType,
   missingFieldsMessage,
   type Exercise,
@@ -22,6 +21,7 @@ import {
   describeSet,
 } from "@/lib/gym";
 import { CATEGORY_ICONS } from "@/components/gym/category-icons";
+import { useCategories } from "@/hooks/useCategories";
 
 type Row = { weight: string; reps: string; duration: string };
 
@@ -45,6 +45,7 @@ export function LogForm({
   onDone?: () => void;
 }) {
   const queryClient = useQueryClient();
+  const { names: CATEGORIES } = useCategories();
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [category, setCategory] = useState<string | null>(null);
   const [exerciseId, setExerciseId] = useState<string>("");
