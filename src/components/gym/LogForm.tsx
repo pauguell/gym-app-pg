@@ -12,26 +12,24 @@ import {
   addSets,
   ensureExercise,
   toISODate,
-  fieldsForType,
+  fieldsForExercise,
+  describeFields,
+  DEFAULT_FIELDS,
+  type SetFields,
   missingFieldsMessage,
   type Exercise,
-  type ExerciseType,
   type SetWithExercise,
   formatDate,
   describeSet,
 } from "@/lib/gym";
 import { CATEGORY_ICONS } from "@/components/gym/category-icons";
 import { useCategories } from "@/hooks/useCategories";
+import { FieldToggles } from "@/components/gym/FieldToggles";
 
 type Row = { weight: string; reps: string; duration: string };
 
 const emptyRow: Row = { weight: "", reps: "", duration: "" };
 
-const TYPE_LABELS: Record<ExerciseType, string> = {
-  strength: "Força",
-  cardio: "Cardio",
-  isometric: "Isomètric",
-};
 
 export function LogForm({
   exercises,
@@ -51,7 +49,7 @@ export function LogForm({
   const [exerciseId, setExerciseId] = useState<string>("");
   const [isNew, setIsNew] = useState(false);
   const [newName, setNewName] = useState("");
-  const [newType, setNewType] = useState<ExerciseType>("strength");
+  const [newType, setNewType] = useState<SetFields>({ ...DEFAULT_FIELDS });
   const [ownDate, setOwnDate] = useState(toISODate(new Date()));
   const date = fixedDate ?? ownDate;
   const setDate = setOwnDate;
@@ -62,8 +60,7 @@ export function LogForm({
     [exercises, exerciseId],
   );
 
-  const activeType: ExerciseType = isNew ? newType : (selectedExercise?.exercise_type ?? "strength");
-  const fields = fieldsForType(activeType);
+  const fields = isNew ? newType : fieldsForExercise(selectedExercise);
 
   const lastForExercise = useMemo(() => {
     if (!exerciseId || isNew) return null;
@@ -96,7 +93,7 @@ export function LogForm({
     setExerciseId("");
     setIsNew(false);
     setNewName("");
-    setNewType("strength");
+    setNewType({ ...DEFAULT_FIELDS });
     setRows([{ ...emptyRow }]);
   };
 
@@ -110,7 +107,7 @@ export function LogForm({
         }))
         .filter((r) => r.weight_kg !== null || r.reps !== null || r.duration_min !== null);
 
-      if (parsed.length === 0) throw new Error(missingFieldsMessage(activeType));
+      if (parsed.length === 0) throw new Error(missingFieldsMessage(fields));
 
       let id = exerciseId;
       if (isNew) {
@@ -250,7 +247,7 @@ export function LogForm({
               </span>
               {!isNew && selectedExercise && (
                 <Badge variant="outline" className="ml-auto">
-                  {TYPE_LABELS[activeType]}
+                  {describeFields(fields)}
                 </Badge>
               )}
             </div>
@@ -264,19 +261,8 @@ export function LogForm({
                   onChange={(e) => setNewName(e.target.value)}
                   placeholder="Ex: Press Inclinat"
                 />
-                <div className="flex flex-wrap gap-2 pt-1">
-                  {(Object.keys(TYPE_LABELS) as ExerciseType[]).map((t) => (
-                    <Button
-                      key={t}
-                      type="button"
-                      size="sm"
-                      variant={newType === t ? "default" : "outline"}
-                      onClick={() => setNewType(t)}
-                    >
-                      {TYPE_LABELS[t]}
-                    </Button>
-                  ))}
-                </div>
+                <p className="pt-1 text-xs text-muted-foreground">Paràmetres a emplenar</p>
+                <FieldToggles value={newType} onChange={setNewType} />
                 <p className="text-xs text-muted-foreground">
                   Es crearà dins del grup «{category}».
                 </p>
