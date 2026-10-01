@@ -32,7 +32,7 @@ export async function fetchWorkoutPlans(): Promise<WorkoutPlan[]> {
   const { data, error } = await supabase
     .from("workout_plans")
     .select(
-      "id, name, created_at, items:workout_plan_items(id, exercise_id, position, set_count, exercise:exercises(id, name, category, exercise_type))",
+      "id, name, created_at, items:workout_plan_items(id, exercise_id, position, set_count, exercise:exercises(*))",
     )
     .eq("user_id", auth.user.id)
     .order("created_at", { ascending: true });

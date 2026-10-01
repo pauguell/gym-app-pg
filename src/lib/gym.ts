@@ -7,7 +7,10 @@ export type Exercise = {
   id: string;
   name: string;
   category: string;
-  exercise_type: ExerciseType;
+  exercise_type?: ExerciseType | null;
+  track_weight?: boolean | null;
+  track_reps?: boolean | null;
+  track_duration?: boolean | null;
 };
 
 export type WorkoutSet = {
@@ -39,7 +42,7 @@ export const CATEGORIES = [
 export async function fetchExercises(): Promise<Exercise[]> {
   const { data, error } = await supabase
     .from("exercises")
-    .select("id, name, category, exercise_type")
+    .select("*")
     .order("name");
   if (error) throw error;
   return ((data ?? []) as unknown) as Exercise[];
@@ -51,7 +54,7 @@ export async function fetchSets(): Promise<SetWithExercise[]> {
   const { data, error } = await supabase
     .from("workout_sets")
     .select(
-      "id, exercise_id, performed_on, set_number, weight_kg, reps, duration_min, notes, created_at, exercise:exercises(id, name, category, exercise_type)",
+      "id, exercise_id, performed_on, set_number, weight_kg, reps, duration_min, notes, created_at, exercise:exercises(*)",
     )
     .eq("user_id", auth.user.id)
     .order("performed_on", { ascending: false })
@@ -142,6 +145,8 @@ async function requireUserId(): Promise<string> {
 
 export type SetFields = { weight: boolean; reps: boolean; duration: boolean };
 
+export const DEFAULT_FIELDS: SetFields = { weight: true, reps: true, duration: false };
+
 export function fieldsForType(type?: ExerciseType | null): SetFields {
   switch (type) {
     case "cardio":
@@ -149,25 +154,43 @@ export function fieldsForType(type?: ExerciseType | null): SetFields {
     case "isometric":
       return { weight: false, reps: true, duration: true };
     default:
-      return { weight: true, reps: true, duration: false };
+      return { ...DEFAULT_FIELDS };
   }
 }
 
-export function missingFieldsMessage(type?: ExerciseType | null): string {
-  switch (type) {
-    case "cardio":
-      return "Afegeix la durada (min).";
-    case "isometric":
-      return "Afegeix repeticions o durada (min).";
-    default:
-      return "Afegeix com a mínim pes o repeticions.";
+/** Camps a emplenar per a un exercici (amb fallback al tipus antic). */
+export function fieldsForExercise(ex?: Partial<Exercise> | null): SetFields {
+  if (ex && (ex.track_weight != null || ex.track_reps != null || ex.track_duration != null)) {
+    const f = { weight: !!ex.track_weight, reps: !!ex.track_reps, duration: !!ex.track_duration };
+    if (f.weight || f.reps || f.duration) return f;
   }
+  return fieldsForType(ex?.exercise_type);
+}
+
+export function missingFieldsMessage(fields: SetFields): string {
+  const names: string[] = [];
+  if (fields.weight) names.push("pes");
+  if (fields.reps) names.push("repeticions");
+  if (fields.duration) names.push("durada (min)");
+  return `Afegeix com a mínim ${names.join(" o ")}.`;
+}
+
+export function describeFields(f: SetFields): string {
+  const n: string[] = [];
+  if (f.weight) n.push("kg");
+  if (f.reps) n.push("reps");
+  if (f.duration) n.push("min");
+  return n.join(" · ");
+}
+
+function fieldsToColumns(f: SetFields) {
+  return { track_weight: f.weight, track_reps: f.reps, track_duration: f.duration };
 }
 
 export async function ensureExercise(
   name: string,
   category: string,
-  exerciseType: ExerciseType = "strength",
+  fields: SetFields = DEFAULT_FIELDS,
 ): Promise<string> {
   const userId = await requireUserId();
   const clean = name.trim();
@@ -179,7 +202,7 @@ export async function ensureExercise(
   if (existing) return (existing as { id: string }).id;
   const { data, error } = await supabase
     .from("exercises")
-    .insert({ name: clean, category, exercise_type: exerciseType, user_id: userId } as any)
+    .insert({ name: clean, category, ...fieldsToColumns(fields), user_id: userId } as any)
     .select("id")
     .single();
   if (error) throw error;
@@ -236,7 +259,7 @@ export async function addSet(
 export async function createExercise(
   name: string,
   category: string,
-  exerciseType: ExerciseType = "strength",
+  fields: SetFields = DEFAULT_FIELDS,
 ): Promise<string> {
   const userId = await requireUserId();
   const clean = name.trim();
@@ -252,7 +275,7 @@ export async function createExercise(
     .insert({
       name: clean,
       category,
-      exercise_type: exerciseType,
+      ...fieldsToColumns(fields),
       user_id: userId,
     } as any)
     .select("id")
@@ -271,11 +294,13 @@ export async function updateExerciseCategory(id: string, category: string) {
   if (error) throw error;
 }
 
-export async function updateExerciseType(id: string, exerciseType: ExerciseType) {
+export async function updateExerciseFields(id: string, fields: SetFields) {
+  if (!fields.weight && !fields.reps && !fields.duration)
+    throw new Error("Activa com a mínim un paràmetre.");
   const userId = await requireUserId();
   const { error } = await supabase
     .from("exercises")
-    .update({ exercise_type: exerciseType } as any)
+    .update(fieldsToColumns(fields) as any)
     .eq("id", id)
     .eq("user_id", userId);
   if (error) throw error;

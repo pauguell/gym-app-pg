@@ -24,25 +24,23 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
-  EXERCISE_TYPES,
   createExercise,
   countSetsForExercise,
   deleteExercise,
   renameExercise,
   updateExerciseCategory,
-  updateExerciseType,
+  updateExerciseFields,
+  fieldsForExercise,
+  describeFields,
+  DEFAULT_FIELDS,
+  type SetFields,
   type Exercise,
-  type ExerciseType,
 } from "@/lib/gym";
 import { CATEGORY_ICONS } from "@/components/gym/category-icons";
 import { useCategories } from "@/hooks/useCategories";
 import { CategoryManager } from "@/components/gym/CategoryManager";
+import { FieldToggles } from "@/components/gym/FieldToggles";
 
-const TYPE_LABELS: Record<ExerciseType, string> = {
-  strength: "Força",
-  cardio: "Cardio",
-  isometric: "Isomètric",
-};
 
 type Props = { exercises: Exercise[] };
 
@@ -58,10 +56,10 @@ export function ExerciseManager({ exercises }: Props) {
   const [deleteCount, setDeleteCount] = useState<number | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [newName, setNewName] = useState("");
-  const [newType, setNewType] = useState<ExerciseType>("strength");
+  const [newType, setNewType] = useState<SetFields>({ ...DEFAULT_FIELDS });
   const [renameTarget, setRenameTarget] = useState<Exercise | null>(null);
   const [renameName, setRenameName] = useState("");
-  const [renameType, setRenameType] = useState<ExerciseType>("strength");
+  const [renameType, setRenameType] = useState<SetFields>({ ...DEFAULT_FIELDS });
 
   const counts = useMemo(() => {
     const map = new Map<string, number>();
@@ -105,13 +103,13 @@ export function ExerciseManager({ exercises }: Props) {
   });
 
   const addMutation = useMutation({
-    mutationFn: (vars: { name: string; category: string; exerciseType: ExerciseType }) =>
+    mutationFn: (vars: { name: string; category: string; exerciseType: SetFields }) =>
       createExercise(vars.name, vars.category, vars.exerciseType),
     onSuccess: () => {
       toast.success("Exercici afegit");
       setAddOpen(false);
       setNewName("");
-      setNewType("strength");
+      setNewType({ ...DEFAULT_FIELDS });
       refresh();
     },
     onError: (e: Error) => toast.error(e.message),
@@ -121,16 +119,16 @@ export function ExerciseManager({ exercises }: Props) {
     mutationFn: async (vars: {
       id: string;
       name: string;
-      exerciseType: ExerciseType;
+      exerciseType: SetFields;
     }) => {
       await renameExercise(vars.id, vars.name);
-      await updateExerciseType(vars.id, vars.exerciseType);
+      await updateExerciseFields(vars.id, vars.exerciseType);
     },
     onSuccess: () => {
       toast.success("Exercici actualitzat");
       setRenameTarget(null);
       setRenameName("");
-      setRenameType("strength");
+      setRenameType({ ...DEFAULT_FIELDS });
       refresh();
     },
     onError: (e: Error) => toast.error(e.message),
@@ -195,7 +193,10 @@ export function ExerciseManager({ exercises }: Props) {
                 key={ex.id}
                 className="flex items-center justify-between gap-3 rounded-lg border border-border/60 px-3 py-2"
               >
-                <span className="truncate">{ex.name}</span>
+                <span className="min-w-0">
+                  <span className="block truncate">{ex.name}</span>
+                  <span className="block text-xs text-muted-foreground">{describeFields(fieldsForExercise(ex))}</span>
+                </span>
                 <div className="flex shrink-0 gap-2">
                   <Button
                     size="sm"
@@ -204,7 +205,7 @@ export function ExerciseManager({ exercises }: Props) {
                     onClick={() => {
                       setRenameTarget(ex);
                       setRenameName(ex.name);
-                      setRenameType(ex.exercise_type ?? "strength");
+                      setRenameType(fieldsForExercise(ex));
                     }}
                   >
                     <Pencil className="h-4 w-4 sm:mr-1" />
@@ -319,7 +320,7 @@ export function ExerciseManager({ exercises }: Props) {
           <DialogHeader>
             <DialogTitle>Editar exercici</DialogTitle>
             <DialogDescription>
-              Els registres de sèries es conserven; només canvia el nom o el tipus.
+              Els registres de sèries es conserven; només canvia el nom o els paràmetres.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
@@ -332,19 +333,8 @@ export function ExerciseManager({ exercises }: Props) {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="rename-type">Tipus d'exercici</Label>
-              <Select value={renameType} onValueChange={(v) => setRenameType(v as ExerciseType)}>
-                <SelectTrigger id="rename-type">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {EXERCISE_TYPES.map((t) => (
-                    <SelectItem key={t} value={t}>
-                      {TYPE_LABELS[t]}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Label>Paràmetres a emplenar</Label>
+              <FieldToggles value={renameType} onChange={setRenameType} />
             </div>
           </div>
           <DialogFooter>
@@ -356,7 +346,7 @@ export function ExerciseManager({ exercises }: Props) {
                 renameMutation.isPending ||
                 !renameName.trim() ||
                 (renameName.trim() === renameTarget?.name &&
-                  renameType === renameTarget?.exercise_type)
+                  JSON.stringify(renameType) === JSON.stringify(fieldsForExercise(renameTarget)))
               }
               onClick={() =>
                 renameTarget &&
@@ -391,19 +381,8 @@ export function ExerciseManager({ exercises }: Props) {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="new-type">Tipus d'exercici</Label>
-              <Select value={newType} onValueChange={(v) => setNewType(v as ExerciseType)}>
-                <SelectTrigger id="new-type">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {EXERCISE_TYPES.map((t) => (
-                    <SelectItem key={t} value={t}>
-                      {TYPE_LABELS[t]}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Label>Paràmetres a emplenar</Label>
+              <FieldToggles value={newType} onChange={setNewType} />
             </div>
           </div>
           <DialogFooter>

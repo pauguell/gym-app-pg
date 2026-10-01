@@ -24,7 +24,7 @@ import {
   deleteSet,
   updateSet,
   describeSet,
-  fieldsForType,
+  fieldsForExercise,
   missingFieldsMessage,
   formatDate,
   setVolume,
@@ -87,8 +87,7 @@ function DayExerciseCard({
   const last = list[list.length - 1];
   const exerciseId = last?.exercise_id ?? "";
   const nextNumber = Math.max(...list.map((s) => s.set_number), 0) + 1;
-  const exerciseType = list[0]?.exercise?.exercise_type ?? "strength";
-  const fields = fieldsForType(exerciseType);
+  const fields = fieldsForExercise(list[0]?.exercise);
 
   const repeatMutation = useMutation({
     mutationFn: () =>
@@ -113,7 +112,7 @@ function DayExerciseCard({
         duration_min: fields.duration && row.duration !== "" ? Number(row.duration) : null,
       };
       if (parsed.weight_kg === null && parsed.reps === null && parsed.duration_min === null) {
-        throw new Error(missingFieldsMessage(exerciseType));
+        throw new Error(missingFieldsMessage(fields));
       }
       return addSet(exerciseId, performedOn, nextNumber, parsed);
     },
@@ -135,7 +134,7 @@ function DayExerciseCard({
         duration_min: fields.duration && editRow.duration !== "" ? Number(editRow.duration) : null,
       };
       if (parsed.weight_kg === null && parsed.reps === null && parsed.duration_min === null) {
-        throw new Error(missingFieldsMessage(exerciseType));
+        throw new Error(missingFieldsMessage(fields));
       }
       await updateSet(id, parsed);
     },

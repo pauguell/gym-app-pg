@@ -33,6 +33,7 @@ import {
   formatDate,
   type Exercise,
   type SetWithExercise,
+  fieldsForExercise,
 } from "@/lib/gym";
 
 /** Paleta amb 10 tons diferents derivats dels tokens de gràfic */
@@ -183,7 +184,7 @@ export function Analysis({
 
   /** Evolució del 1RM: només exercicis de força */
   const strengthSets = useMemo(
-    () => filtered.filter((s) => s.exercise?.exercise_type === "strength"),
+    () => filtered.filter((s) => (() => { const f = fieldsForExercise(s.exercise); return f.weight && f.reps; })()),
     [filtered],
   );
 
@@ -226,7 +227,7 @@ export function Analysis({
   const distribution = useMemo(() => {
     const rows = filtered.filter(
       (s) =>
-        s.exercise?.exercise_type === "strength" || s.exercise?.exercise_type === "isometric",
+        fieldsForExercise(s.exercise).reps,
     );
     const groups = [...new Set(rows.map((s) => s.exercise?.category ?? "Altres"))].sort();
     const map = new Map<string, Record<string, number | string>>();
