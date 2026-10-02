@@ -393,8 +393,9 @@ export function formatDate(iso: string): string {
 
 export function describeSet(s: WorkoutSet): string {
   const parts: string[] = [];
-  if (s.weight_kg != null && s.weight_kg > 0) parts.push(`${s.weight_kg} kg`);
-  if (s.reps != null && s.reps > 0) parts.push(`x ${s.reps} reps`);
+  const hasWeight = s.weight_kg != null && s.weight_kg > 0;
+  if (hasWeight) parts.push(`${s.weight_kg} kg`);
+  if (s.reps != null && s.reps > 0) parts.push(`${hasWeight ? "x " : ""}${s.reps} reps`);
   if (s.duration_min != null && s.duration_min > 0) parts.push(`${s.duration_min} min`);
   return parts.length ? parts.join(" ") : "—";
 }
