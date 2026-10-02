@@ -726,7 +726,7 @@ export function CalendarView({
                       <p className="font-medium">{plan.name}</p>
                       <p className="text-xs text-muted-foreground">
                         {plan.items.length} exercici{plan.items.length === 1 ? "" : "s"} ·{" "}
-                        {plan.items.reduce((acc, it) => acc + it.sets.length, 0)} sèries
+                        {plan.items.reduce((acc, it) => acc + (it.sets?.length ?? it.set_count ?? 0), 0)} sèries
                       </p>
                     </button>
                   ))
