@@ -8,8 +8,18 @@ export type WorkoutPlanItem = {
   exercise_id: string;
   position: number;
   set_count: number;
+  sets: PlanSet[];
   exercise: Exercise | null;
 };
+
+export type PlanSet = { weight_kg: number | null; reps: number | null; duration_min: number | null };
+export const EMPTY_SET: PlanSet = { weight_kg: null, reps: null, duration_min: null };
+
+function normalizeSets(raw: unknown, count: number): PlanSet[] {
+  const arr = Array.isArray(raw) ? (raw as PlanSet[]) : [];
+  if (arr.length) return arr.map((s) => ({ weight_kg: s?.weight_kg ?? null, reps: s?.reps ?? null, duration_min: s?.duration_min ?? null }));
+  return Array.from({ length: Math.max(1, count) }, () => ({ ...EMPTY_SET }));
+}
 
 export type WorkoutPlan = {
   id: string;
@@ -18,7 +28,7 @@ export type WorkoutPlan = {
   items: WorkoutPlanItem[];
 };
 
-export type PlanItemInput = { exercise_id: string; set_count: number };
+export type PlanItemInput = { exercise_id: string; sets: PlanSet[] };
 
 async function requireUserId(): Promise<string> {
   const { data } = await supabase.auth.getUser();
@@ -32,14 +42,16 @@ export async function fetchWorkoutPlans(): Promise<WorkoutPlan[]> {
   const { data, error } = await supabase
     .from("workout_plans")
     .select(
-      "id, name, created_at, items:workout_plan_items(id, exercise_id, position, set_count, exercise:exercises(*))",
+      "id, name, created_at, items:workout_plan_items(id, exercise_id, position, set_count, sets, exercise:exercises(*))",
     )
     .eq("user_id", auth.user.id)
     .order("created_at", { ascending: true });
   if (error) throw error;
   return ((data ?? []) as unknown as WorkoutPlan[]).map((p) => ({
     ...p,
-    items: [...(p.items ?? [])].sort((a, b) => a.position - b.position),
+    items: [...(p.items ?? [])]
+      .sort((a, b) => a.position - b.position)
+      .map((it) => ({ ...it, sets: normalizeSets((it as any).sets, it.set_count) })),
   }));
 }
 
@@ -56,10 +68,15 @@ async function replaceItems(planId: string, userId: string, items: PlanItemInput
     user_id: userId,
     exercise_id: it.exercise_id,
     position: i,
-    set_count: Math.max(1, it.set_count),
+    set_count: Math.max(1, it.sets.length),
+    sets: it.sets.length ? it.sets : [{ ...EMPTY_SET }],
   }));
-  const { error } = await supabase.from("workout_plan_items").insert(rows);
-  if (error) throw error;
+  const { error } = await supabase.from("workout_plan_items").insert(rows as any);
+  if (error) {
+    if (/sets/.test(error.message))
+      throw new Error("Falta la columna 'sets' a la base de dades. Executa l'script SQL.");
+    throw error;
+  }
 }
 
 export async function createWorkoutPlan(name: string, items: PlanItemInput[]) {
@@ -116,13 +133,17 @@ export async function applyWorkoutPlan(
 
   const { data, error } = await supabase
     .from("workout_plan_items")
-    .select("exercise_id, position, set_count")
+    .select("exercise_id, position, set_count, sets")
     .eq("plan_id", planId)
     .eq("user_id", userId)
     .order("position", { ascending: true });
   if (error) throw error;
 
-  const items = (data ?? []) as { exercise_id: string; position: number; set_count: number }[];
+  const items = ((data ?? []) as any[]).map((it) => ({
+    exercise_id: it.exercise_id as string,
+    position: it.position as number,
+    sets: normalizeSets(it.sets, it.set_count),
+  }));
   if (!items.length) throw new Error("Aquest workout no té exercicis.");
 
   const lastNumber = new Map<string, number>();
@@ -131,17 +152,16 @@ export async function applyWorkoutPlan(
   }
 
   const rows = items.flatMap((item) => {
-    const count = Math.max(1, item.set_count);
     const start = lastNumber.get(item.exercise_id) ?? 0;
-    lastNumber.set(item.exercise_id, start + count);
-    return Array.from({ length: count }, (_, i) => ({
+    lastNumber.set(item.exercise_id, start + item.sets.length);
+    return item.sets.map((s, i) => ({
       user_id: userId,
       exercise_id: item.exercise_id,
       performed_on: dateISO,
       set_number: start + i + 1,
-      weight_kg: null,
-      reps: null,
-      duration_min: null,
+      weight_kg: s.weight_kg,
+      reps: s.reps,
+      duration_min: s.duration_min,
     }));
   });
 
