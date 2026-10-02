@@ -31,16 +31,89 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { ExerciseFilter } from "@/components/gym/ExerciseFilter";
-import type { Exercise } from "@/lib/gym";
+import { describeSet, fieldsForExercise, type Exercise, type SetFields } from "@/lib/gym";
 import {
   createWorkoutPlan,
   deleteWorkoutPlan,
   fetchWorkoutPlans,
   updateWorkoutPlan,
+  EMPTY_SET,
+  type PlanSet,
   type WorkoutPlan,
 } from "@/lib/workouts";
 
-type DraftItem = { exercise_id: string; name: string; category: string; set_count: number };
+type DraftItem = {
+  exercise_id: string;
+  name: string;
+  category: string;
+  fields: SetFields;
+  sets: PlanSet[];
+};
+
+const num = (v: string): number | null => {
+  if (v.trim() === "") return null;
+  const n = Number(v.replace(",", "."));
+  return Number.isFinite(n) ? n : null;
+};
+
+function SetsEditor({
+  item,
+  onChange,
+}: {
+  item: DraftItem;
+  onChange: (sets: PlanSet[]) => void;
+}) {
+  const { fields, sets } = item;
+  const update = (i: number, key: keyof PlanSet, v: string) =>
+    onChange(sets.map((s, j) => (j === i ? { ...s, [key]: num(v) } : s)));
+  const cols: { key: keyof PlanSet; label: string; show: boolean }[] = [
+    { key: "weight_kg", label: "Pes (kg)", show: fields.weight },
+    { key: "reps", label: "Reps", show: fields.reps },
+    { key: "duration_min", label: "Temps (min)", show: fields.duration },
+  ];
+  return (
+    <div className="w-full space-y-2">
+      {sets.map((s, i) => (
+        <div key={i} className="flex items-end gap-2">
+          <span className="w-6 pb-2 text-xs text-muted-foreground">#{i + 1}</span>
+          {cols
+            .filter((c) => c.show)
+            .map((c) => (
+              <div key={c.key} className="min-w-0 flex-1 space-y-1">
+                {i === 0 && <Label className="text-[11px] text-muted-foreground">{c.label}</Label>}
+                <Input
+                  className="h-9"
+                  inputMode="decimal"
+                  placeholder="—"
+                  value={s[c.key] ?? ""}
+                  onChange={(e) => update(i, c.key, e.target.value)}
+                  aria-label={`${c.label} sèrie ${i + 1}`}
+                />
+              </div>
+            ))}
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-9 w-9 shrink-0"
+            aria-label={`Eliminar sèrie ${i + 1}`}
+            disabled={sets.length <= 1}
+            onClick={() => onChange(sets.filter((_, j) => j !== i))}
+          >
+            <Minus className="h-4 w-4" />
+          </Button>
+        </div>
+      ))}
+      <Button
+        variant="secondary"
+        size="sm"
+        disabled={sets.length >= 20}
+        onClick={() => onChange([...sets, { ...(sets[sets.length - 1] ?? EMPTY_SET) }])}
+      >
+        <Plus className="mr-1 h-4 w-4" /> Sèrie
+      </Button>
+    </div>
+  );
+}
 
 export function WorkoutBuilder({ exercises }: { exercises: Exercise[] }) {
   const qc = useQueryClient();
@@ -73,7 +146,8 @@ export function WorkoutBuilder({ exercises }: { exercises: Exercise[] }) {
         exercise_id: it.exercise_id,
         name: it.exercise?.name ?? "—",
         category: it.exercise?.category ?? "—",
-        set_count: it.set_count,
+        fields: fieldsForExercise(it.exercise),
+        sets: it.sets.map((x) => ({ ...x })),
       })),
     );
     setPending(null);
@@ -84,7 +158,7 @@ export function WorkoutBuilder({ exercises }: { exercises: Exercise[] }) {
     mutationFn: async () => {
       const payload = items.map((it) => ({
         exercise_id: it.exercise_id,
-        set_count: it.set_count,
+        sets: it.sets,
       }));
       if (editing?.id) await updateWorkoutPlan(editing.id, name, payload);
       else await createWorkoutPlan(name, payload);
@@ -107,14 +181,18 @@ export function WorkoutBuilder({ exercises }: { exercises: Exercise[] }) {
     onError: (e: Error) => toast.error(e.message),
   });
 
-  const clamp = (n: number) => Math.max(1, Math.min(20, n));
-
   // Selecció única: només un exercici "pendent" a la vegada.
   const pickExercise = (e: Exercise) => {
     setPending((prev) =>
       prev && prev.exercise_id === e.id
         ? null
-        : { exercise_id: e.id, name: e.name, category: e.category, set_count: 3 },
+        : {
+            exercise_id: e.id,
+            name: e.name,
+            category: e.category,
+            fields: fieldsForExercise(e),
+            sets: [{ ...EMPTY_SET }],
+          },
     );
   };
 
@@ -126,21 +204,8 @@ export function WorkoutBuilder({ exercises }: { exercises: Exercise[] }) {
     setPending(null);
   };
 
-  const changeCount = (id: string, delta: number) =>
-    setItems((prev) =>
-      prev.map((it) =>
-        it.exercise_id === id ? { ...it, set_count: clamp(it.set_count + delta) } : it,
-      ),
-    );
-
-  const setCount = (id: string, value: string) =>
-    setItems((prev) =>
-      prev.map((it) =>
-        it.exercise_id === id
-          ? { ...it, set_count: value === "" ? 1 : clamp(Number(value) || 1) }
-          : it,
-      ),
-    );
+  const setItemSets = (id: string, sets: PlanSet[]) =>
+    setItems((prev) => prev.map((it) => (it.exercise_id === id ? { ...it, sets } : it)));
 
   const move = (index: number, delta: number) =>
     setItems((prev) => {
@@ -198,12 +263,19 @@ export function WorkoutBuilder({ exercises }: { exercises: Exercise[] }) {
                   {plan.items.map((it) => (
                     <li
                       key={it.id}
-                      className="flex items-center justify-between gap-2 rounded-lg bg-secondary/60 px-3 py-2 text-sm"
+                      className="space-y-1 rounded-lg bg-secondary/60 px-3 py-2 text-sm"
                     >
-                      <span className="font-medium">{it.exercise?.name ?? "—"}</span>
-                      <Badge variant="outline">
-                        {it.set_count} sèri{it.set_count === 1 ? "e" : "es"}
-                      </Badge>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-medium">{it.exercise?.name ?? "—"}</span>
+                        <Badge variant="outline">
+                          {it.sets.length} sèri{it.sets.length === 1 ? "e" : "es"}
+                        </Badge>
+                      </div>
+                      {it.sets.some((x) => x.weight_kg || x.reps || x.duration_min) && (
+                        <p className="text-xs text-muted-foreground">
+                          {it.sets.map((x) => describeSet(x as any)).join(" · ")}
+                        </p>
+                      )}
                     </li>
                   ))}
                   {plan.items.length === 0 && (
@@ -246,47 +318,10 @@ export function WorkoutBuilder({ exercises }: { exercises: Exercise[] }) {
                   <p className="truncate font-medium">{pending.name}</p>
                   <p className="text-xs text-muted-foreground">{pending.category}</p>
                 </div>
-                <div className="flex items-center gap-1">
-                  <Button
-                    variant="secondary"
-                    size="icon"
-                    className="h-8 w-8"
-                    aria-label="Menys sèries"
-                    onClick={() =>
-                      setPending((p) => (p ? { ...p, set_count: clamp(p.set_count - 1) } : p))
-                    }
-                  >
-                    <Minus className="h-4 w-4" />
-                  </Button>
-                  <Input
-                    className="h-8 w-14 text-center"
-                    inputMode="numeric"
-                    value={pending.set_count}
-                    aria-label="Sèries previstes"
-                    onChange={(e) =>
-                      setPending((p) =>
-                        p
-                          ? {
-                              ...p,
-                              set_count:
-                                e.target.value === "" ? 1 : clamp(Number(e.target.value) || 1),
-                            }
-                          : p,
-                      )
-                    }
-                  />
-                  <Button
-                    variant="secondary"
-                    size="icon"
-                    className="h-8 w-8"
-                    aria-label="Més sèries"
-                    onClick={() =>
-                      setPending((p) => (p ? { ...p, set_count: clamp(p.set_count + 1) } : p))
-                    }
-                  >
-                    <Plus className="h-4 w-4" />
-                  </Button>
-                </div>
+                <SetsEditor
+                  item={pending}
+                  onChange={(sets) => setPending((p) => (p ? { ...p, sets } : p))}
+                />
                 <Button onClick={addPending}>
                   <Save className="mr-2 h-4 w-4" /> Afegir al workout
                 </Button>
@@ -310,33 +345,6 @@ export function WorkoutBuilder({ exercises }: { exercises: Exercise[] }) {
                       <div className="min-w-0 flex-1">
                         <p className="truncate font-medium">{it.name}</p>
                         <p className="text-xs text-muted-foreground">{it.category}</p>
-                      </div>
-                      <div className="flex items-center gap-1">
-                        <Button
-                          variant="secondary"
-                          size="icon"
-                          className="h-8 w-8"
-                          aria-label={`Menys sèries a ${it.name}`}
-                          onClick={() => changeCount(it.exercise_id, -1)}
-                        >
-                          <Minus className="h-4 w-4" />
-                        </Button>
-                        <Input
-                          className="h-8 w-14 text-center"
-                          inputMode="numeric"
-                          value={it.set_count}
-                          onChange={(e) => setCount(it.exercise_id, e.target.value)}
-                          aria-label={`Sèries de ${it.name}`}
-                        />
-                        <Button
-                          variant="secondary"
-                          size="icon"
-                          className="h-8 w-8"
-                          aria-label={`Més sèries a ${it.name}`}
-                          onClick={() => changeCount(it.exercise_id, 1)}
-                        >
-                          <Plus className="h-4 w-4" />
-                        </Button>
                       </div>
                       <div className="flex items-center">
                         <Button
@@ -373,6 +381,7 @@ export function WorkoutBuilder({ exercises }: { exercises: Exercise[] }) {
                           <Trash2 className="h-4 w-4 text-destructive" />
                         </Button>
                       </div>
+                      <SetsEditor item={it} onChange={(sets) => setItemSets(it.exercise_id, sets)} />
                     </li>
                   ))}
                 </ul>
