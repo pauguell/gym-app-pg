@@ -147,7 +147,7 @@ export function WorkoutBuilder({ exercises }: { exercises: Exercise[] }) {
         name: it.exercise?.name ?? "—",
         category: it.exercise?.category ?? "—",
         fields: fieldsForExercise(it.exercise),
-        sets: it.sets.map((x) => ({ ...x })),
+        sets: (it.sets?.length ? it.sets : Array.from({ length: Math.max(1, it.set_count ?? 1) }, () => ({ ...EMPTY_SET }))).map((x) => ({ ...x })),
       })),
     );
     setPending(null);
@@ -268,10 +268,10 @@ export function WorkoutBuilder({ exercises }: { exercises: Exercise[] }) {
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-medium">{it.exercise?.name ?? "—"}</span>
                         <Badge variant="outline">
-                          {it.sets.length} sèri{it.sets.length === 1 ? "e" : "es"}
+                          {(it.sets?.length ?? it.set_count)} sèri{(it.sets?.length ?? it.set_count) === 1 ? "e" : "es"}
                         </Badge>
                       </div>
-                      {it.sets.some((x) => x.weight_kg || x.reps || x.duration_min) && (
+                      {it.sets?.some((x) => x.weight_kg || x.reps || x.duration_min) && (
                         <p className="text-xs text-muted-foreground">
                           {it.sets.map((x) => describeSet(x as any)).join(" · ")}
                         </p>
