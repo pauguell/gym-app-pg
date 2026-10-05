@@ -450,6 +450,26 @@ export function CalendarView({
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const removeExerciseMutation = useMutation({
+    mutationFn: (exerciseId: string) => deleteExerciseSetsForDay(selected, exerciseId),
+    onSuccess: () => {
+      toast.success("Exercici eliminat del dia");
+      queryClient.invalidateQueries();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const removeDayMutation = useMutation({
+    mutationFn: () => deleteDaySets(selected),
+    onSuccess: () => {
+      toast.success("Entrenament del dia eliminat");
+      queryClient.invalidateQueries();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const [confirmDayDelete, setConfirmDayDelete] = useState(false);
+
   const reorderMutation = useMutation({
     mutationFn: async ({ exerciseIds }: { exerciseIds: string[] }) => {
       if (!user) throw new Error("Has d'iniciar sessió.");
