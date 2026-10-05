@@ -76,6 +76,7 @@ function DayExerciseCard({
   performedOn,
   onChanged,
   onDelete,
+  onDeleteExercise,
   index,
   total,
   onMove,
