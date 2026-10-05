@@ -218,7 +218,36 @@ function DayExerciseCard({
             </Button>
           </div>
           <Badge variant="outline">{list[0]?.exercise?.category}</Badge>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7"
+            aria-label={`Eliminar ${name} del dia`}
+            onClick={() => setConfirmDelete(true)}
+          >
+            <Trash2 className="h-4 w-4 text-destructive" />
+          </Button>
         </div>
+        <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Eliminar «{name}»?</AlertDialogTitle>
+              <AlertDialogDescription>
+                S'esborraran totes les sèries d'aquest exercici d'aquest dia. Aquesta
+                acció no es pot desfer.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel·lar</AlertDialogCancel>
+              <AlertDialogAction
+                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                onClick={() => onDeleteExercise(exerciseId)}
+              >
+                Eliminar
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
 
 
