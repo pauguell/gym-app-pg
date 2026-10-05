@@ -17,11 +17,23 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { LogForm } from "@/components/gym/LogForm";
 import { applyWorkoutPlan, fetchWorkoutPlans } from "@/lib/workouts";
 import {
   addSet,
   deleteSet,
+  deleteExerciseSetsForDay,
+  deleteDaySets,
   updateSet,
   describeSet,
   fieldsForExercise,
