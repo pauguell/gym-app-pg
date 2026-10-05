@@ -85,6 +85,7 @@ function DayExerciseCard({
   performedOn: string;
   onChanged: () => void;
   onDelete: (id: string) => void;
+  onDeleteExercise: (exerciseId: string) => void;
   index: number;
   total: number;
   onMove: (direction: "up" | "down") => void;
@@ -92,6 +93,7 @@ function DayExerciseCard({
 
   const queryClient = useQueryClient();
   const [showForm, setShowForm] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [row, setRow] = useState<Row>({ ...emptyRow });
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editRow, setEditRow] = useState<Row>({ ...emptyRow });
