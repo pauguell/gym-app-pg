@@ -17,11 +17,23 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { LogForm } from "@/components/gym/LogForm";
 import { applyWorkoutPlan, fetchWorkoutPlans } from "@/lib/workouts";
 import {
   addSet,
   deleteSet,
+  deleteExerciseSetsForDay,
+  deleteDaySets,
   updateSet,
   describeSet,
   fieldsForExercise,
@@ -64,6 +76,7 @@ function DayExerciseCard({
   performedOn,
   onChanged,
   onDelete,
+  onDeleteExercise,
   index,
   total,
   onMove,
@@ -73,6 +86,7 @@ function DayExerciseCard({
   performedOn: string;
   onChanged: () => void;
   onDelete: (id: string) => void;
+  onDeleteExercise: (exerciseId: string) => void;
   index: number;
   total: number;
   onMove: (direction: "up" | "down") => void;
@@ -80,6 +94,7 @@ function DayExerciseCard({
 
   const queryClient = useQueryClient();
   const [showForm, setShowForm] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [row, setRow] = useState<Row>({ ...emptyRow });
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editRow, setEditRow] = useState<Row>({ ...emptyRow });
@@ -203,7 +218,36 @@ function DayExerciseCard({
             </Button>
           </div>
           <Badge variant="outline">{list[0]?.exercise?.category}</Badge>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7"
+            aria-label={`Eliminar ${name} del dia`}
+            onClick={() => setConfirmDelete(true)}
+          >
+            <Trash2 className="h-4 w-4 text-destructive" />
+          </Button>
         </div>
+        <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Eliminar «{name}»?</AlertDialogTitle>
+              <AlertDialogDescription>
+                S'esborraran totes les sèries d'aquest exercici d'aquest dia. Aquesta
+                acció no es pot desfer.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel·lar</AlertDialogCancel>
+              <AlertDialogAction
+                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                onClick={() => onDeleteExercise(exerciseId)}
+              >
+                Eliminar
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
 
 
@@ -405,6 +449,26 @@ export function CalendarView({
     },
     onError: (e: Error) => toast.error(e.message),
   });
+
+  const removeExerciseMutation = useMutation({
+    mutationFn: (exerciseId: string) => deleteExerciseSetsForDay(selected, exerciseId),
+    onSuccess: () => {
+      toast.success("Exercici eliminat del dia");
+      queryClient.invalidateQueries();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const removeDayMutation = useMutation({
+    mutationFn: () => deleteDaySets(selected),
+    onSuccess: () => {
+      toast.success("Entrenament del dia eliminat");
+      queryClient.invalidateQueries();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const [confirmDayDelete, setConfirmDayDelete] = useState(false);
 
   const reorderMutation = useMutation({
     mutationFn: async ({ exerciseIds }: { exerciseIds: string[] }) => {
@@ -659,6 +723,7 @@ export function CalendarView({
                     performedOn={selected}
                     onChanged={() => {}}
                     onDelete={(id) => removeMutation.mutate(id)}
+                    onDeleteExercise={(exerciseId) => removeExerciseMutation.mutate(exerciseId)}
                     index={index}
                     total={grouped.length}
                     onMove={handleMove}
@@ -668,6 +733,41 @@ export function CalendarView({
 
             </ul>
 
+          )}
+
+          {dayySets.length > 0 && (
+            <>
+              <Button
+                variant="outline"
+                className="w-full border-destructive/50 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                disabled={removeDayMutation.isPending}
+                onClick={() => setConfirmDayDelete(true)}
+              >
+                <Trash2 className="mr-2 h-4 w-4" /> Esborrar entrenament del dia
+              </Button>
+              <AlertDialog open={confirmDayDelete} onOpenChange={setConfirmDayDelete}>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>
+                      Eliminar l'entrenament del {formatDate(selected)}?
+                    </AlertDialogTitle>
+                    <AlertDialogDescription>
+                      S'esborraran totes les sèries de tots els exercicis d'aquest dia.
+                      Aquesta acció no es pot desfer.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel·lar</AlertDialogCancel>
+                    <AlertDialogAction
+                      className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                      onClick={() => removeDayMutation.mutate()}
+                    >
+                      Eliminar tot
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            </>
           )}
 
           {showForm ? (

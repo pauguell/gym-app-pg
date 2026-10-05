@@ -358,6 +358,42 @@ export async function deleteSet(id: string) {
   if (error) throw error;
 }
 
+/** Esborra totes les sèries d'un exercici en un dia concret i la seva entrada d'ordre. */
+export async function deleteExerciseSetsForDay(dateISO: string, exerciseId: string) {
+  const userId = await requireUserId();
+  const { error } = await supabase
+    .from("workout_sets")
+    .delete()
+    .eq("user_id", userId)
+    .eq("performed_on", dateISO)
+    .eq("exercise_id", exerciseId);
+  if (error) throw error;
+  const { error: orderError } = await supabase
+    .from("day_exercise_orders")
+    .delete()
+    .eq("user_id", userId)
+    .eq("performed_on", dateISO)
+    .eq("exercise_id", exerciseId);
+  if (orderError) throw orderError;
+}
+
+/** Esborra totes les sèries i ordres d'un dia sencer. */
+export async function deleteDaySets(dateISO: string) {
+  const userId = await requireUserId();
+  const { error } = await supabase
+    .from("workout_sets")
+    .delete()
+    .eq("user_id", userId)
+    .eq("performed_on", dateISO);
+  if (error) throw error;
+  const { error: orderError } = await supabase
+    .from("day_exercise_orders")
+    .delete()
+    .eq("user_id", userId)
+    .eq("performed_on", dateISO);
+  if (orderError) throw orderError;
+}
+
 export async function updateSet(
   id: string,
   values: { weight_kg: number | null; reps: number | null; duration_min: number | null },
