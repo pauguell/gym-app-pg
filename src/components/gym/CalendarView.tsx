@@ -723,6 +723,7 @@ export function CalendarView({
                     performedOn={selected}
                     onChanged={() => {}}
                     onDelete={(id) => removeMutation.mutate(id)}
+                    onDeleteExercise={(exerciseId) => removeExerciseMutation.mutate(exerciseId)}
                     index={index}
                     total={grouped.length}
                     onMove={handleMove}
@@ -732,6 +733,41 @@ export function CalendarView({
 
             </ul>
 
+          )}
+
+          {dayySets.length > 0 && (
+            <>
+              <Button
+                variant="outline"
+                className="w-full border-destructive/50 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                disabled={removeDayMutation.isPending}
+                onClick={() => setConfirmDayDelete(true)}
+              >
+                <Trash2 className="mr-2 h-4 w-4" /> Esborrar entrenament del dia
+              </Button>
+              <AlertDialog open={confirmDayDelete} onOpenChange={setConfirmDayDelete}>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>
+                      Eliminar l'entrenament del {formatDate(selected)}?
+                    </AlertDialogTitle>
+                    <AlertDialogDescription>
+                      S'esborraran totes les sèries de tots els exercicis d'aquest dia.
+                      Aquesta acció no es pot desfer.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel·lar</AlertDialogCancel>
+                    <AlertDialogAction
+                      className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                      onClick={() => removeDayMutation.mutate()}
+                    >
+                      Eliminar tot
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            </>
           )}
 
           {showForm ? (
