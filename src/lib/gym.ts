@@ -452,17 +452,39 @@ export const CATEGORY_ACCENT: Record<string, string> = {
   Cardio: "chart-3",
 };
 
-export type Category = { id: string; name: string; position: number };
+export type Category = { id: string; name: string; position: number; icon?: string | null };
+
+let iconColumnMissing = false;
+
+export async function updateCategoryIcon(id: string, icon: string) {
+  const { error } = await (supabase as any)
+    .from("exercise_categories")
+    .update({ icon })
+    .eq("id", id);
+  if (error) {
+    if (error.code === "42703" || /icon/.test(error.message ?? ""))
+      throw new Error("Cal executar l'script SQL per afegir la columna «icon».");
+    throw error;
+  }
+}
 
 export async function fetchCategories(): Promise<Category[]> {
   const userId = await requireUserId();
-  const sel = () =>
-    (supabase as any)
-      .from("exercise_categories")
-      .select("id, name, position")
-      .eq("user_id", userId)
-      .order("position")
-      .order("name");
+  const sel = async () => {
+    const run = (cols: string) =>
+      (supabase as any)
+        .from("exercise_categories")
+        .select(cols)
+        .eq("user_id", userId)
+        .order("position")
+        .order("name");
+    if (!iconColumnMissing) {
+      const r = await run("id, name, position, icon");
+      if (!r.error || r.error.code !== "42703") return r;
+      iconColumnMissing = true;
+    }
+    return run("id, name, position");
+  };
   const { data, error } = await sel();
   if (error) throw error;
   if (data && data.length) return data as Category[];
