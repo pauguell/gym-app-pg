@@ -22,7 +22,7 @@ import {
   formatDate,
   describeSet,
 } from "@/lib/gym";
-import { CATEGORY_ICONS } from "@/components/gym/category-icons";
+import { useCategoryIcon } from "@/components/gym/category-icons";
 import { useCategories } from "@/hooks/useCategories";
 import { FieldToggles } from "@/components/gym/FieldToggles";
 
@@ -44,6 +44,7 @@ export function LogForm({
 }) {
   const queryClient = useQueryClient();
   const { names: CATEGORIES } = useCategories();
+  const iconFor = useCategoryIcon();
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [category, setCategory] = useState<string | null>(null);
   const [exerciseId, setExerciseId] = useState<string>("");
@@ -184,7 +185,7 @@ export function LogForm({
         {step === 1 && (
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-9">
             {CATEGORIES.map((c) => {
-              const Icon = CATEGORY_ICONS[c] ?? Dumbbell;
+              const Icon = iconFor(c);
               return (
                 <button
                   key={c}

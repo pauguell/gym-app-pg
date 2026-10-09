@@ -36,7 +36,7 @@ import {
   type SetFields,
   type Exercise,
 } from "@/lib/gym";
-import { CATEGORY_ICONS } from "@/components/gym/category-icons";
+import { useCategoryIcon } from "@/components/gym/category-icons";
 import { useCategories } from "@/hooks/useCategories";
 import { CategoryManager } from "@/components/gym/CategoryManager";
 import { FieldToggles } from "@/components/gym/FieldToggles";
@@ -47,6 +47,7 @@ type Props = { exercises: Exercise[] };
 export function ExerciseManager({ exercises }: Props) {
   const qc = useQueryClient();
   const { names: CATEGORIES } = useCategories();
+  const iconFor = useCategoryIcon();
   const [categoryState, setCategory] = useState<string>("");
   const category = CATEGORIES.includes(categoryState) ? categoryState : (CATEGORIES[0] ?? "");
 
@@ -154,7 +155,7 @@ export function ExerciseManager({ exercises }: Props) {
       <CardContent className="space-y-6">
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-9">
           {CATEGORIES.map((c) => {
-            const Icon = CATEGORY_ICONS[c] ?? Dumbbell;
+            const Icon = iconFor(c);
             const active = c === category;
             return (
               <button

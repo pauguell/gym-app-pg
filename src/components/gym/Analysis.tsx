@@ -26,7 +26,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { CATEGORY_ICONS } from "@/components/gym/category-icons";
+import { useCategoryIcon } from "@/components/gym/category-icons";
 import {
   describeSet,
   estimate1RM,
@@ -105,6 +105,7 @@ export function Analysis({
   sets: SetWithExercise[];
   exercises: Exercise[];
 }) {
+  const iconFor = useCategoryIcon();
   const categories = useMemo(
     () => [...new Set(exercises.map((e) => e.category))].sort(),
     [exercises],
@@ -272,7 +273,7 @@ export function Analysis({
           <CardContent className="space-y-5 pt-2">
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-9">
               {["all", ...categories].map((c) => {
-                const Icon = c === "all" ? LayoutGrid : (CATEGORY_ICONS[c] ?? Dumbbell);
+                const Icon = c === "all" ? LayoutGrid : iconFor(c);
                 const active = categoriesSelected.includes(c);
                 return (
                   <button
