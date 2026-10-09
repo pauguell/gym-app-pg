@@ -30,7 +30,7 @@ diàlegs de confirmació es queden igual.
   - Reordenar el grup de la dreta (línees ~195-230): primer un element amb la icona
     de la categoria i el seu nom, després el bloc de fletxes ↑/↓ i finalment la
     paperera.
-  - Obtenir la icona amb el hook ja existents `useCategoryIcon()`
+  - Obtenir la icona amb el hook ja existent `useCategoryIcon()`
     (`src/components/gym/category-icons.tsx`), passant la categoria de
     `list[0]?.exercise?.category`.
   - Mantenir la importació de `Dumbbell`, que segueix fent servei al quadre
