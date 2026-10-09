@@ -100,13 +100,13 @@ function GymHub() {
             <CalendarDays className="mr-2 h-4 w-4" />
             Calendari
           </TabsTrigger>
-          <TabsTrigger value="analisi">
-            <BarChart3 className="mr-2 h-4 w-4" />
-            Anàlisi
-          </TabsTrigger>
           <TabsTrigger value="exercicis">
             <Dumbbell className="mr-2 h-4 w-4" />
             Exercicis
+          </TabsTrigger>
+          <TabsTrigger value="analisi">
+            <BarChart3 className="mr-2 h-4 w-4" />
+            Anàlisi
           </TabsTrigger>
         </TabsList>
 
