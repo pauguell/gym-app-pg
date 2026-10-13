@@ -28,6 +28,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { LogForm } from "@/components/gym/LogForm";
+import { useCategoryIcon } from "@/components/gym/category-icons";
 import { applyWorkoutPlan, fetchWorkoutPlans } from "@/lib/workouts";
 import {
   addSet,
@@ -103,6 +104,9 @@ function DayExerciseCard({
   const exerciseId = last?.exercise_id ?? "";
   const nextNumber = Math.max(...list.map((s) => s.set_number), 0) + 1;
   const fields = fieldsForExercise(list[0]?.exercise);
+  const categoryName = list[0]?.exercise?.category ?? "";
+  const iconFor = useCategoryIcon();
+  const CategoryIcon = iconFor(categoryName);
 
   const repeatMutation = useMutation({
     mutationFn: () =>
@@ -189,12 +193,15 @@ function DayExerciseCard({
   return (
     <li className="rounded-xl border border-border bg-background/40 p-4">
       <div className="mb-3 flex items-center justify-between gap-2">
-        <p className="flex items-center gap-2 font-semibold">
-          <Dumbbell className="h-4 w-4 text-primary" />
-          {name}
-        </p>
-        <div className="flex items-center gap-1">
-          <div className="flex items-center rounded-md border border-border bg-background/60">
+        <p className="font-semibold">{name}</p>
+        <div className="flex flex-wrap items-center justify-end gap-1">
+          {categoryName ? (
+            <span className="flex shrink-0 items-center gap-1.5 rounded-md border border-border bg-background/60 px-2 py-1 text-xs font-medium text-muted-foreground">
+              <CategoryIcon className="h-4 w-4 text-primary" />
+              {categoryName}
+            </span>
+          ) : null}
+          <div className="flex shrink-0 items-center rounded-md border border-border bg-background/60">
             <Button
               variant="ghost"
               size="icon"
@@ -217,11 +224,10 @@ function DayExerciseCard({
               <ArrowDown className="h-4 w-4 text-primary" />
             </Button>
           </div>
-          <Badge variant="outline">{list[0]?.exercise?.category}</Badge>
           <Button
             variant="ghost"
             size="icon"
-            className="h-7 w-7"
+            className="h-7 w-7 shrink-0"
             aria-label={`Eliminar ${name} del dia`}
             onClick={() => setConfirmDelete(true)}
           >
